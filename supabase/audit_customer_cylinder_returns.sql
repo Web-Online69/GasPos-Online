@@ -105,14 +105,14 @@ BEGIN
  END IF;
  SELECT owed_qty INTO balance FROM gaspos_private.customer_cylinder_balances() WHERE customer_id=p_customer AND product_id=p_product;
  IF p_qty>coalesce(balance,0) THEN RAISE EXCEPTION 'Pengembalian melebihi sisa pinjaman pelanggan';END IF;
- IF p_trip IS NULL THEN
+ IF p_trip IS NULL AND role_name<>'SALES_SOPIR' THEN
   INSERT INTO public.gas_documents(document_no,document_type,partner_id,status,created_by,approved_by,notes)
   VALUES('CER2-'||p_request::text,'EMPTY_RETURN',p_customer,'APPROVED',auth.uid(),auth.uid(),'Penerimaan kosong pelanggan di gudang') RETURNING id INTO doc;
   INSERT INTO public.gas_document_items(document_id,product_id,quantity_full,quantity_empty) VALUES(doc,p_product,0,p_qty) RETURNING id INTO item;
   INSERT INTO public.gas_stock_movements(document_item_id,movement_key,delta_full,delta_empty) VALUES(item,'CER2-'||p_request::text,0,p_qty);
  END IF;
  INSERT INTO public.gas_customer_cylinder_returns(id,display_no,customer_id,product_id,quantity,trip_id,status,customer_name,signature,notes,created_by,received_by,received_at,document_id)
- VALUES(p_request,coalesce((SELECT display_no FROM public.gas_documents WHERE id=doc),gaspos_private.next_document_label('TKM')),p_customer,p_product,p_qty,p_trip,CASE WHEN p_trip IS NULL THEN 'RECEIVED' ELSE 'IN_VEHICLE' END,btrim(p_customer_name),p_signature,nullif(left(btrim(coalesce(p_notes,'')),500),''),auth.uid(),CASE WHEN p_trip IS NULL THEN auth.uid() END,CASE WHEN p_trip IS NULL THEN now() END,doc);
+ VALUES(p_request,coalesce((SELECT display_no FROM public.gas_documents WHERE id=doc),gaspos_private.next_document_label('TKM')),p_customer,p_product,p_qty,p_trip,CASE WHEN p_trip IS NULL AND role_name<>'SALES_SOPIR' THEN 'RECEIVED' ELSE 'IN_VEHICLE' END,btrim(p_customer_name),p_signature,nullif(left(btrim(coalesce(p_notes,'')),500),''),auth.uid(),CASE WHEN p_trip IS NULL AND role_name<>'SALES_SOPIR' THEN auth.uid() END,CASE WHEN p_trip IS NULL AND role_name<>'SALES_SOPIR' THEN now() END,doc);
  RETURN p_request;
 END $$;
 REVOKE ALL ON FUNCTION public.gaspos_collect_customer_cylinders(uuid,uuid,integer,uuid,text,jsonb,text,uuid) FROM PUBLIC,anon;
