@@ -10,7 +10,7 @@ async function showExpeditionMasterContent(host,api,role,onBack){
  let current='drivers', cache={}, areas=[];
  const areaResult=await api.from('expedition_areas').select('id,code,name,active').order('code');
  if(!areaResult.error)areas=areaResult.data||[];
- host.innerHTML='<div class="expedition-page"><button type="button" class="trade-secondary expedition-back" id="exp-master-back">← Kembali ke Expedisi</button><div class="app-heading"><p>EXPEDISI</p><h1>Master Data Expedisi</h1><span>Kelola data dasar Expedisi dalam satu tempat.</span></div><div class="app-menu-grid expedition-master-tabs" id="exp-master-tabs"></div><section class="app-data-panel expedition-data-panel" id="exp-master-panel"></section></div>';
+ host.innerHTML='<div class="expedition-subpage"><button type="button" class="trade-secondary expedition-back" id="exp-master-back">← Kembali ke Expedisi</button><div class="app-heading"><p>MASTER DATA</p><h1>Master Data Expedisi</h1><span>Kelola data dasar operasional Expedisi.</span></div><div class="app-menu-grid expedition-master-tabs" id="exp-master-tabs"></div><section class="app-data-panel expedition-data-panel" id="exp-master-panel"></section></div>';
  host.querySelector('#exp-master-back').onclick=()=>onBack?.();
  const tabs=host.querySelector('#exp-master-tabs'),panel=host.querySelector('#exp-master-panel');
  tabs.innerHTML=masters.map(m=>'<button type="button" class="app-menu-tile expedition-menu-card" data-master="'+m.key+'"><strong>Master '+m.title+'</strong><small>Kelola data →</small></button>').join('');
@@ -46,20 +46,28 @@ async function showExpeditionMasterContent(host,api,role,onBack){
 export async function showExpeditionMaster(host,api,role,onBack){
  const items=[
   ['master','▦','Master Data','Sopir, kendaraan, wilayah, tarif, dan kategori BOP'],
-  ['sj','🚚','Surat Jalan Expedisi','Pencatatan pengiriman dan tujuan'],
-  ['invoice','▤','Invoice Expedisi','Pembuatan tagihan expedisi'],
-  ['payment','↔','Pembayaran Expedisi','Pencatatan penerimaan pembayaran'],
-  ['bop','▣','BOP Expedisi','Biaya operasional expedisi, terpisah dari Surat Jalan'],
-  ['reports','▥','Rekap Expedisi','Ringkasan transaksi expedisi']
+  ['sj','🚚','Surat Jalan','Pencatatan pengiriman dan tujuan'],
+  ['invoice','▤','Invoice','Pembuatan tagihan expedisi'],
+  ['payment','↔','Pembayaran','Pencatatan penerimaan pembayaran'],
+  ['bop','▣','BOP','Biaya operasional, terpisah dari Surat Jalan'],
+  ['reports','▥','Rekap','Ringkasan transaksi expedisi']
  ];
- host.innerHTML='<div class="expedition-page"><button type="button" class="back-to-home expedition-back" id="exp-home-back">← Kembali ke Menu Utama</button><div class="app-heading"><p>OPERASIONAL</p><h1>Expedisi</h1><span>Semua aktivitas dan master data Expedisi ada di sini.</span></div><div class="app-menu-grid expedition-menu-grid">'+items.map(([id,ico,title,desc])=>'<button type="button" class="app-menu-tile expedition-menu-card" data-exp-menu="'+id+'"><span class="app-menu-icon expedition-card-icon">'+ico+'</span><strong>'+title+'</strong><small>'+desc+'</small></button>').join('')+'</div></div>';
- host.querySelector('#exp-home-back').onclick=()=>onBack?.();
- host.onclick=async e=>{
-  const b=e.target.closest('[data-exp-menu]');if(!b)return;
-  const key=b.dataset.expMenu;
-  if(key==='master'){await showExpeditionMasterContent(host,api,role,()=>showExpeditionMaster(host,api,role,onBack));return}
-  const item=items.find(x=>x[0]===key);
-  host.innerHTML='<div class="expedition-page"><div class="app-heading"><p>EXPEDISI</p><h1>'+item[2]+'</h1><span>Bagian ini belum dibuat. Menu lain tetap tersedia di Expedisi.</span></div><button type="button" class="trade-secondary expedition-back" id="exp-back">← Kembali ke Expedisi</button></div>';
-  host.querySelector('#exp-back').onclick=()=>showExpeditionMaster(host,api,role,onBack);
+ const shell=host.closest('.app-shell');shell?.classList.add('expedition-mode');
+ const render=(active='home')=>{
+  host.innerHTML='<div class="expedition-app"><header class="expedition-top"><div class="expedition-brand"><span class="expedition-brand-mark">E</span><div><strong>EXPEDISI</strong><small>LINGKAR PERDANA ENERGI</small></div></div><button type="button" class="expedition-exit" id="exp-home-back">← Menu Gaspos</button></header><div class="expedition-layout"><aside class="expedition-sidebar"><div class="expedition-side-caption">MENU EXPEDISI</div><button type="button" class="expedition-nav '+(active==='home'?'active':'')+'" data-exp-menu="home"><span>⌂</span> Dashboard</button>'+items.map(([id,ico,title])=>'<button type="button" class="expedition-nav '+(active===id?'active':'')+'" data-exp-menu="'+id+'"><span>'+ico+'</span>'+title+'</button>').join('')+'<div class="expedition-side-foot">Akses: '+esc(role)+'</div></aside><main class="expedition-workspace" id="exp-workspace"></main></div></div>';
+  host.querySelector('#exp-home-back').onclick=()=>{shell?.classList.remove('expedition-mode');onBack?.()};
+  host.querySelector('.expedition-sidebar').onclick=async e=>{const b=e.target.closest('[data-exp-menu]');if(!b)return;await openPage(b.dataset.expMenu)};
+  if(active==='home')renderHome(host.querySelector('#exp-workspace'));
+  else if(active==='master')showExpeditionMasterContent(host.querySelector('#exp-workspace'),api,role,()=>openPage('home'));
+  else renderPlaceholder(active,host.querySelector('#exp-workspace'));
  };
+ function renderHome(workspace){
+  workspace.innerHTML='<div class="expedition-welcome"><p>OPERASIONAL</p><h1>Dashboard Expedisi</h1><span>Kelola seluruh kegiatan expedisi dari satu halaman.</span></div><div class="expedition-stats"><div><small>MODUL</small><strong>06</strong><span>Menu Expedisi</span></div><div><small>DATA DASAR</small><strong>05</strong><span>Master tersedia</span></div></div><div class="expedition-home-grid">'+items.map(([id,ico,title,desc])=>'<button type="button" class="expedition-home-card" data-exp-menu="'+id+'"><span class="expedition-home-icon">'+ico+'</span><strong>'+title+'</strong><small>'+desc+'</small><b>Buka halaman →</b></button>').join('')+'</div>';
+  workspace.onclick=async e=>{const b=e.target.closest('[data-exp-menu]');if(b)await openPage(b.dataset.expMenu)};
+ }
+ function renderPlaceholder(key,workspace){
+  const item=items.find(x=>x[0]===key);workspace.innerHTML='<div class="expedition-subpage"><div class="app-heading"><p>OPERASIONAL EXPEDISI</p><h1>'+item[2]+'</h1><span>'+item[3]+'.</span></div><section class="app-data-panel expedition-data-panel"><h2>Halaman '+item[2]+'</h2><p>Kerangka halaman ini sudah dipisahkan dari navigasi utama Gaspos. Fitur transaksi akan dibuat pada tahap berikutnya.</p></section></div>';
+ }
+ async function openPage(key){render(key)}
+ render();
 }
