@@ -5,6 +5,7 @@ export function navigationGroups(menus, role) {
     ['trade', 'Pembelian & Penjualan', ['purchases', 'sales']],
     ['warehouse', 'Gudang / Logistik', ['cylinder_overview', 'warehouse_receipts', 'warehouse_dispatch', 'trip_returns', 'cylinder_returns', 'gas_stock_movements']],
     ['driver', 'Sales / Sopir', ['trips']],
+    ['expedition', 'Expedisi', ['expedition']],
     ['finance', 'Keuangan', ['gas_payments', 'operational', 'gas_financial_entries']],
     ['reports', 'Laporan', ['reports']],
     ['settings', 'Pengaturan', ['gas_members', 'invoice_profile']],
@@ -34,6 +35,7 @@ export function dashboardMenuGroups(menus) {
   {id:'trade',label:'Pembelian & Penjualan',icon:'⇄',ids:['purchases','sales']},
   {id:'warehouse',label:'Gudang / Logistik',icon:'▤',ids:['cylinder_overview','warehouse_receipts','warehouse_dispatch','trip_returns','cylinder_returns','gas_stock_movements','logistics']},
   {id:'driver',label:'Sales / Sopir',icon:'🚚',ids:['trips']},
+  {id:'expedition',label:'Expedisi',icon:'🚚',ids:['expedition']},
   {id:'finance',label:'Keuangan',icon:'▣',ids:['gas_payments','operational','gas_financial_entries']},
   {id:'report',label:'Laporan',icon:'▥',ids:['reports']},
   {id:'settings',label:'Pengaturan',icon:'⚙',ids:['gas_members','invoice_profile']}
