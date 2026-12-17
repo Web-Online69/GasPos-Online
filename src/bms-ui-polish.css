@@ -2390,3 +2390,37 @@
  .expedition-master-tabs { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
  .expedition-master-tabs .expedition-menu-card { min-height:68px;padding:10px; }
 }
+
+
+/* Expedisi standalone menu: BMS Mitra-style tile navigation, separate from Gaspos. */
+.app-shell.expedition-mode>.app-main #app-content{padding:0!important;max-width:none!important;width:100%!important}
+.expedition-app{min-height:100vh;background:#f4f6fa;color:#1c2c42;font-family:inherit}
+.expedition-top{box-sizing:border-box;min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px clamp(14px,3vw,34px);background:linear-gradient(110deg,#123b63,#1d5b8d);color:#fff;box-shadow:0 3px 12px #102b481f}
+.expedition-brand{display:flex;align-items:center;gap:11px}.expedition-brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#ffffff20;border:1px solid #ffffff55;font-size:20px;font-weight:800}
+.expedition-brand strong{display:block;font-size:15px;letter-spacing:1.2px}.expedition-brand small{display:block;margin-top:2px;color:#d4e3f1;font-size:9px;letter-spacing:1px}
+.expedition-exit{min-height:39px;padding:8px 13px;border:1px solid #ffffff70;border-radius:8px;background:#ffffff16;color:#fff;font-size:12px;font-weight:700}
+.expedition-home,.expedition-page-wrap{box-sizing:border-box;width:min(100%,1180px);margin:0 auto;padding:clamp(17px,3vw,32px)}
+.expedition-welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 22px}
+.expedition-welcome p,.expedition-page-heading p{margin:0 0 6px;color:#3973a5;font-size:10px;font-weight:800;letter-spacing:1.3px}
+.expedition-welcome h1,.expedition-page-heading h1{margin:0;color:#172b43;font-size:clamp(23px,3vw,30px);line-height:1.2;font-weight:800}
+.expedition-welcome>div>span,.expedition-page-heading>span{display:block;margin-top:7px;color:#748397;font-size:13px;line-height:1.5}
+.expedition-user{padding:8px 11px;border:1px solid #e1e8f0;border-radius:8px;background:#fff;color:#66788d;font-size:11px;white-space:nowrap}
+.expedition-home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.expedition-home-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;min-height:160px;padding:17px;border:1px solid #e0e7ef;border-radius:12px;background:#fff;color:#1c2c42;text-align:left;box-shadow:0 3px 12px #173b5d0c;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+.expedition-home-card:hover{transform:translateY(-2px);border-color:#9ab8d3;box-shadow:0 7px 18px #173b5d17}
+.expedition-home-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:10px;background:#eaf2fa;color:#205c91;font-size:20px}
+.expedition-home-card strong{font-size:14px;line-height:1.35;font-weight:750}
+.expedition-home-card small{color:#77869a;font-size:11px;line-height:1.45}
+.expedition-home-card b{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:7px;color:#236397;font-size:11px}
+.expedition-page-back{min-height:38px;margin-bottom:19px;padding:8px 12px;border:1px solid #dbe4ed;border-radius:8px;background:#fff;color:#34516c;font-size:12px;font-weight:700}
+.expedition-page-heading{margin:0 0 18px}
+.expedition-placeholder{padding:22px;border:1px solid #e0e7ef;border-radius:12px;background:#fff;box-shadow:0 3px 12px #173b5d0c}
+.expedition-placeholder-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#eaf2fa;color:#205c91;font-size:21px}
+.expedition-placeholder h2{margin:13px 0 6px;font-size:16px;color:#1d334b}
+.expedition-placeholder p{margin:0;color:#77869a;font-size:12px;line-height:1.6}
+@media(max-width:760px){
+ .expedition-top{min-height:62px;padding:9px 12px}.expedition-brand-mark{width:35px;height:35px}.expedition-brand strong{font-size:13px}.expedition-brand small{font-size:8px}.expedition-exit{min-height:36px;padding:7px 9px;font-size:11px}
+ .expedition-home,.expedition-page-wrap{padding:17px 12px 26px}.expedition-welcome{align-items:flex-start;margin-bottom:16px}.expedition-welcome h1{font-size:23px}.expedition-welcome>div>span{font-size:12px}.expedition-user{font-size:10px;padding:7px 8px}
+ .expedition-home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.expedition-home-card{min-height:145px;padding:12px;border-radius:10px;gap:7px}.expedition-home-card strong{font-size:12px}.expedition-home-card small{font-size:10px}.expedition-home-icon{width:34px;height:34px;font-size:17px}.expedition-home-card b{font-size:10px}
+}
+@media(max-width:380px){.expedition-welcome{display:block}.expedition-user{display:inline-block;margin-top:10px}.expedition-home-card{min-height:137px;padding:10px}}
