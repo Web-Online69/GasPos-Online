@@ -245,6 +245,15 @@ async function showLogistics(status='',mode=''){
    const action=isCorrectable?'<button type="button" class="trade-secondary" data-log-view="'+x.id+'">Lihat</button>'+(canCorrect?'<button type="button" class="trade-secondary" data-log-correct="'+x.id+'">Edit</button>':'<button type="button" class="trade-secondary" disabled title="Sudah ada transaksi berikutnya. Hanya Owner bisa mengedit.">Terkunci</button>')+'<button type="button" class="trade-secondary" data-log-print="'+x.id+'">Cetak</button>':(x.status==='APPROVED'?'<button type="button" class="trade-secondary" data-log-print="'+x.id+'">Cetak</button>':'')+(editableSJ?'<button type="button" class="trade-secondary" data-sj-edit="'+x.id+'">Edit</button><button type="button" class="trade-cancel-btn" data-sj-delete="'+x.id+'">Hapus</button>':'')+(isReceipt&&['OWNER','LOGISTIK'].includes(role)?'<button type="button" class="trade-secondary" data-log-edit="'+x.id+'">Edit Catatan</button>':'');
    return '<tr><td>'+htmlEscape(new Date(x.created_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+'</td><td>'+htmlEscape(x.display_no||'—')+'</td><td>'+(x.direction==='IN'?'Penerimaan':'Surat Jalan')+'</td><td>'+htmlEscape((partners.data||[]).find(p=>p.id===x.partner_id)?.name||'Mengikuti perjalanan')+'</td><td>'+htmlEscape(x.loads.map(l=>names.get(l.product_id)||'Tabung').join(', '))+'</td><td>'+formatNumberId(x.full_qty)+'</td><td>'+formatNumberId(x.empty_qty)+'</td><td>'+htmlEscape(({APPROVED:'Tercatat',PENDING:'Menunggu',REJECTED:'Ditolak'})[x.status]||x.status)+'</td><td class="warehouse-history-actions">'+action+'</td></tr>';
   }).join(''):'<tr><td colspan="9">Belum ada riwayat gudang.</td></tr>';
+  const oldLogPager=content.querySelector('#warehouse-history-pagination');oldLogPager?.remove();
+  const logRows=[...rows.querySelectorAll('tr')].filter(row=>!row.querySelector('td[colspan]'));
+  if(logRows.length>5){
+   const pager=document.createElement('div');pager.id='warehouse-history-pagination';pager.className='transaction-pagination';
+   pager.innerHTML='<button type="button" class="trade-secondary">Sebelumnya</button><span></span><button type="button" class="trade-secondary">Selanjutnya</button>';
+   rows.closest('.product-table-wrap').after(pager);let page=0;
+   const renderLogPage=()=>{const pages=Math.max(1,Math.ceil(logRows.length/5));page=Math.max(0,Math.min(page,pages-1));logRows.forEach(row=>row.hidden=true);logRows.slice(page*5,page*5+5).forEach(row=>row.hidden=false);pager.querySelector('span').textContent='Halaman '+(page+1)+' / '+pages+' · '+logRows.length+' transaksi';const buttons=pager.querySelectorAll('button');buttons[0].disabled=page===0;buttons[1].disabled=page===pages-1;};
+   const buttons=pager.querySelectorAll('button');buttons[0].onclick=()=>{page--;renderLogPage()};buttons[1].onclick=()=>{page++;renderLogPage()};renderLogPage();
+  }
   const editor=content.querySelector('#warehouse-receipt-editor')||document.createElement('div');
   editor.id='warehouse-receipt-editor';if(!editor.isConnected)content.querySelector('#log-rows').closest('section').after(editor);
   const openDetails=async(record,edit=false)=>{
@@ -443,7 +452,17 @@ let documents=[];if(role!=='OWNER')add.remove();else if(!purchase){const recover
   const canReturn=role==='OWNER'&&['PARTIAL','APPROVED'].includes(d.status);
   const more=(canEdit||canReturn||canDelete)?'<details class="transaction-more"><summary aria-label="Aksi lainnya untuk '+htmlEscape(d.display_no||d.document_no||'dokumen')+'">Lainnya</summary><div class="transaction-more-options">'+(canEdit?'<button type="button" class="trade-cancel-btn" data-cancel="'+d.id+'">Batalkan Draft</button>':'')+(canDelete?'<button type="button" class="trade-cancel-btn" data-delete-draft="'+d.id+'">Hapus Pembelian</button>':'')+(canReturn?'<button type="button" class="trade-view" data-'+(purchase?'purchase':'sale')+'-return="'+d.id+'">Retur</button>':'')+'</div></details>':'';
   return '<tr data-legacy-reference="'+htmlEscape(d.legacy_document_no||'')+'"><td data-mobile-label="Dokumen" class="transaction-document">'+htmlEscape(d.display_no||d.document_no||'—')+'</td><td data-mobile-label="Mitra" class="transaction-partner">'+htmlEscape(d.gas_partners?.name||'—')+'</td><td data-mobile-label="Status" class="transaction-status">'+htmlEscape(({DRAFT:'Draft',PARTIAL:'Sebagian',APPROVED:'Tercatat',CANCELLED:'Dibatalkan',REJECTED:'Ditolak'})[d.status]||d.status)+'</td><td data-mobile-label="Tanggal" class="transaction-date">'+htmlEscape(new Date(d.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'2-digit',year:'numeric'}))+'</td><td data-mobile-label="Aksi" class="trade-actions-cell transaction-actions"><button type="button" class="trade-view" data-view-doc="'+d.id+'">Lihat</button>'+(canEdit?'<button type="button" class="trade-view" data-edit-purchase="'+d.id+'">Edit</button>':'')+more+'</td></tr>';
- }).join(''):'<tr><td colspan="5" class="product-empty">Belum ada transaksi '+label.toLowerCase()+'.</td></tr>'}
+ }).join(''):'<tr><td colspan="5" class="product-empty">Belum ada transaksi '+label.toLowerCase()+'.</td></tr>'} 
+ const oldPurchasePager=content.querySelector('#transaction-history-pagination');oldPurchasePager?.remove();
+ const purchaseRows=[...rows.querySelectorAll('tr')].filter(row=>!row.querySelector('td[colspan]'));
+ if(purchaseRows.length>5){
+  const pager=document.createElement('div');pager.id='transaction-history-pagination';pager.className='transaction-pagination';
+  pager.innerHTML='<button type="button" class="trade-secondary">Sebelumnya</button><span></span><button type="button" class="trade-secondary">Selanjutnya</button>';
+  rows.closest('.product-table-wrap').after(pager);let page=0;
+  const renderPurchasePage=()=>{const pages=Math.max(1,Math.ceil(purchaseRows.length/5));page=Math.max(0,Math.min(page,pages-1));purchaseRows.forEach(row=>row.hidden=true);purchaseRows.slice(page*5,page*5+5).forEach(row=>row.hidden=false);pager.querySelector('span').textContent='Halaman '+(page+1)+' / '+pages+' · '+purchaseRows.length+' transaksi';const buttons=pager.querySelectorAll('button');buttons[0].disabled=page===0;buttons[1].disabled=page===pages-1;};
+  const buttons=pager.querySelectorAll('button');buttons[0].onclick=()=>{page--;renderPurchasePage()};buttons[1].onclick=()=>{page++;renderPurchasePage()};renderPurchasePage();
+ }
+
 
  rows.onclick=async e=>{
  const openMenu=e.target.closest('.transaction-more > summary');
