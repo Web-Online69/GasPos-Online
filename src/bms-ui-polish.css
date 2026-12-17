@@ -2214,3 +2214,50 @@
  .app-shell #app-content .transaction-pagination button{font-size:10px;padding:6px 5px;min-height:34px;}
  .app-shell #app-content .transaction-quick-search input{min-height:38px!important;}
 }
+
+
+/* Expedisi — polished, consistent Gaspos visual system. */
+.app-shell #app-content .expedition-page{display:flex;flex-direction:column;gap:16px;min-width:0}
+.app-shell #app-content .expedition-back{align-self:flex-start;min-height:38px;padding:8px 13px!important;border-radius:9px!important}
+.app-shell #app-content .expedition-page>.app-heading{margin:0;padding:20px 22px;border:1px solid #344f60;border-radius:15px;background:linear-gradient(135deg,#183746,#122a39)}
+.app-shell #app-content .expedition-page>.app-heading>p{margin:0 0 7px;color:#8fc7c1;font-size:10px;font-weight:750;letter-spacing:1.5px}
+.app-shell #app-content .expedition-page>.app-heading>h1{margin:0;color:#f2f7f8;font-size:25px;line-height:1.2;font-weight:800}
+.app-shell #app-content .expedition-page>.app-heading>span{display:block;margin-top:7px;color:#b6cbd4;font-size:12px;line-height:1.55}
+.app-shell #app-content .expedition-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.app-shell #app-content .expedition-menu-card{position:relative;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:8px!important;min-width:0;min-height:142px;padding:17px!important;border:1px solid #365566!important;border-radius:14px!important;background:linear-gradient(145deg,#193746,#142d3b)!important;color:#edf6f8!important;text-align:left!important;box-shadow:0 5px 15px #07192330}
+.app-shell #app-content .expedition-menu-card:hover{border-color:#6aa7a3!important;background:linear-gradient(145deg,#204553,#173443)!important;transform:translateY(-1px)}
+.app-shell #app-content .expedition-card-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid #527b80;border-radius:11px;background:#234c53;color:#c6eeea;font-size:20px}
+.app-shell #app-content .expedition-menu-card strong{font-size:14px;line-height:1.35;font-weight:750}
+.app-shell #app-content .expedition-menu-card small{color:#abc2cc;font-size:11px;line-height:1.5;font-weight:450}
+.app-shell #app-content .expedition-master-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.app-shell #app-content .expedition-master-tabs .expedition-menu-card{min-height:82px;padding:12px!important;gap:5px!important}
+.app-shell #app-content .expedition-master-tabs .expedition-menu-card strong{font-size:12px}
+.app-shell #app-content .expedition-master-tabs .expedition-menu-card small{font-size:10px}
+.app-shell #app-content .expedition-data-panel{padding:17px;border:1px solid #344f60;border-radius:14px;background:#102735}
+.app-shell #app-content .expedition-data-panel .app-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.app-shell #app-content .expedition-data-panel .app-panel-head h2{margin:0;font-size:17px;font-weight:750;color:#f0f6f8}
+.app-shell #app-content .expedition-data-panel .product-search{display:flex;align-items:center;gap:12px;margin:0 0 13px}
+.app-shell #app-content .expedition-data-panel .product-search span{white-space:nowrap;color:#9fb9c5;font-size:11px}
+.app-shell #app-content .expedition-data-panel .product-table-wrap{overflow-x:auto;border:1px solid #344f60;border-radius:10px}
+.app-shell #app-content .expedition-data-panel .product-table{width:100%;border-collapse:collapse}
+.app-shell #app-content .expedition-data-panel .product-table th{padding:11px 12px;background:#1b3b4b;color:#b9d3dc;font-size:11px;text-align:left}
+.app-shell #app-content .expedition-data-panel .product-table td{padding:11px 12px;border-top:1px solid #2e4857;color:#e1edf1;font-size:12px}
+@media(max-width:700px){
+ .app-shell #app-content .expedition-page{gap:12px}
+ .app-shell #app-content .expedition-page>.app-heading{padding:16px;border-radius:12px}
+ .app-shell #app-content .expedition-page>.app-heading>h1{font-size:21px}
+ .app-shell #app-content .expedition-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .app-shell #app-content .expedition-menu-card{min-height:132px;padding:12px!important;border-radius:11px!important}
+ .app-shell #app-content .expedition-menu-card strong{font-size:12px}
+ .app-shell #app-content .expedition-menu-card small{font-size:10px}
+ .app-shell #app-content .expedition-card-icon{width:34px;height:34px;font-size:17px}
+ .app-shell #app-content .expedition-master-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .app-shell #app-content .expedition-master-tabs .expedition-menu-card{min-height:67px;padding:10px!important}
+ .app-shell #app-content .expedition-data-panel{padding:12px;border-radius:11px}
+ .app-shell #app-content .expedition-data-panel .app-panel-head{align-items:center}
+ .app-shell #app-content .expedition-data-panel .app-panel-head h2{font-size:14px}
+ .app-shell #app-content .expedition-data-panel .product-search{align-items:stretch}
+ .app-shell #app-content .expedition-data-panel .product-table-wrap{overflow:visible;border:0}
+ .app-shell #app-content .expedition-data-panel table.mobile-records>tbody>tr{background:#193342;border-color:#3a5868;border-radius:10px}
+ .app-shell #app-content .expedition-data-panel table.mobile-records>tbody>tr>td{font-size:12px}
+}
