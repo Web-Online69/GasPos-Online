@@ -54,7 +54,7 @@ export function prepareMobileRecords(table) {
 
 export function watchHistoryFilters(root) {
  const controls=new WeakMap();
- function setup(table){prepareMobileRecords(table);compactTableReferences(table);formatQuantityCells(table);
+ function setup(table){if(table.querySelector('#log-rows'))return;prepareMobileRecords(table);compactTableReferences(table);formatQuantityCells(table);
   if(table.hasAttribute('data-no-history-filters')||!table.tHead||!table.tBodies.length)return;
   // Master lists already provide a search box. No artificial date filter for undated data.
   if(['product-list','supplier-rows','customer-rows'].includes(table.tBodies[0].id))return;
