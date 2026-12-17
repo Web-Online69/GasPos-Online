@@ -53,7 +53,7 @@ export async function showExpeditionMaster(host,api,role,onBack){
   ['reports','▥','Rekap Expedisi','Ringkasan transaksi expedisi']
  ];
  const shell=host.closest('.app-shell');shell?.classList.add('expedition-mode');
- const header='<header class="expedition-top"><div class="expedition-brand"><span class="expedition-brand-mark">E</span><div><strong>EXPEDISI</strong><small>LINGKAR PERDANA ENERGI</small></div></div><button type="button" class="expedition-exit" id="exp-home-back">← Menu Gaspos</button></header>';
+ const header='<header class="expedition-top"><div class="expedition-brand"><span class="expedition-brand-mark">E</span><div><strong>EXPEDISI</strong><small>MANAJEMEN OPERASIONAL</small></div></div><button type="button" class="expedition-exit" id="exp-home-back">← Kembali ke Aplikasi</button></header>';
  function bindExit(){host.querySelector('#exp-home-back')?.addEventListener('click',()=>{shell?.classList.remove('expedition-mode');onBack?.()})}
  function renderHome(){
   host.innerHTML='<div class="expedition-app">'+header+'<main class="expedition-home"><div class="expedition-welcome"><div><p>MODUL OPERASIONAL</p><h1>Expedisi</h1><span>Kelola seluruh aktivitas pengiriman dalam satu tempat.</span></div><div class="expedition-user">Akses: '+esc(role)+'</div></div><div class="expedition-home-grid">'+items.map(([id,ico,title,desc])=>'<button type="button" class="expedition-home-card" data-open="'+id+'"><span class="expedition-home-icon">'+ico+'</span><strong>'+title+'</strong><small>'+desc+'</small><b>Buka menu <span aria-hidden="true">→</span></b></button>').join('')+'</div></main></div>';
