@@ -361,14 +361,25 @@ async function showLogistics(status='',mode=''){
  content.querySelector('#log-refresh').onclick=()=>showLogistics('',mode);await load();
 }
 async function showOperatingExpenses(){
- content.innerHTML='<div class="app-heading"><p>KEUANGAN</p><h1>Biaya Operasional</h1><span>Catat pengeluaran BBM, tol, makan, bongkar muat dan perawatan. Akses Owner dan Keuangan.</span></div><section class="app-data-panel"><h2>Tambah Pengeluaran</h2><form id="expense-form" class="logistics-form"><label>Tanggal<input type="date" id="expense-date" required></label><label>Jenis Biaya<select id="expense-category"><option value="BBM">BBM / Solar</option><option value="TOL_PARKIR">Tol & Parkir</option><option value="MAKAN">Makan</option><option value="BONGKAR_MUAT">Bongkar Muat</option><option value="PERAWATAN">Perawatan Kendaraan</option><option value="LAINNYA">Lainnya</option></select></label><label>Keterangan<input type="text" id="expense-description" maxlength="300" required placeholder="Contoh: Solar pengiriman"></label><label>Nominal (Rp)<input type="number" id="expense-amount" min="1" max="100000000000" step="1" required placeholder="0"></label><div class="trade-actions"><button type="submit" id="expense-submit" class="trade-add">Simpan Biaya</button></div><p id="expense-error" role="alert"></p></form></section><section class="app-data-panel"><div class="trade-toolbar"><h2>Daftar Pengeluaran</h2><strong id="expense-sum">—</strong></div><div class="product-table-wrap"><table class="product-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody id="expense-rows"></tbody></table></div></section><div id="expense-editor"></div>';addBackButton();
+ content.innerHTML='<div class="app-heading"><p>KEUANGAN</p><h1>Biaya Operasional</h1><span>Catat pengeluaran operasional dan biaya penjualan berdasarkan Surat Jalan. Akses Owner dan Keuangan.</span></div><section class="app-data-panel"><div class="trade-toolbar"><h2>Biaya per Surat Jalan</h2><strong id="sj-expense-count">Memuat SJ…</strong></div><p>Semua SJ yang sudah disetujui, termasuk transaksi lama, muncul otomatis di sini. Pilih SJ untuk menambahkan biaya; biaya masuk BOP dan Laba Rugi tanpa mengubah nilai penjualan atau HPP.</p><div class="product-table-wrap"><table class="product-table"><thead><tr><th>Tanggal SJ</th><th>Nomor SJ</th><th>Total Biaya</th><th>Aksi</th></tr></thead><tbody id="sj-expense-rows"><tr><td colspan="4">Memuat Surat Jalan…</td></tr></tbody></table></div></section><section class="app-data-panel"><h2>Tambah Pengeluaran Umum</h2><form id="expense-form" class="logistics-form"><label>Tanggal<input type="date" id="expense-date" required></label><label>Jenis Biaya<select id="expense-category"><option value="BBM">BBM / Solar</option><option value="TOL_PARKIR">Tol & Parkir</option><option value="MAKAN">Makan</option><option value="BONGKAR_MUAT">Bongkar Muat</option><option value="PERAWATAN">Perawatan Kendaraan</option><option value="LAINNYA">Lainnya</option></select></label><label>Keterangan<input type="text" id="expense-description" maxlength="300" required placeholder="Contoh: Solar pengiriman"></label><label>Nominal (Rp)<input type="number" id="expense-amount" min="1" max="100000000000" step="1" required placeholder="0"></label><div class="trade-actions"><button type="submit" id="expense-submit" class="trade-add">Simpan Biaya</button></div><p id="expense-error" role="alert"></p></form></section><section class="app-data-panel"><div class="trade-toolbar"><h2>Daftar Pengeluaran</h2><strong id="expense-sum">—</strong></div><div class="product-table-wrap"><table class="product-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody id="expense-rows"></tbody></table></div></section><div id="expense-editor"></div>';addBackButton();
  const form=content.querySelector('#expense-form'),expenseRequest=crypto.randomUUID(),editor=content.querySelector('#expense-editor');
  setFieldValue(form.querySelector('#expense-date'),new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10));
  const categories={BBM:'BBM / Solar',TOL_PARKIR:'Tol & Parkir',MAKAN:'Makan',BONGKAR_MUAT:'Bongkar Muat',PERAWATAN:'Perawatan Kendaraan',LAINNYA:'Lainnya'};
  const options=()=>Object.entries(categories).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('');
  async function load(){
-  const {data,error}=await readAll(api.from('gas_operating_expenses').select('id,expense_date,category,description,amount').order('expense_date',{ascending:false}).order('id'));
+  const [{data,error},{data:dispatches,error:dispatchError}]=await Promise.all([
+   readAll(api.from('gas_operating_expenses').select('id,expense_date,category,description,amount,document_id').order('expense_date',{ascending:false}).order('id')),
+   readAll(api.from('gas_documents').select('id,display_no,created_at').eq('document_type','DISPATCH').eq('status','APPROVED').order('created_at',{ascending:false}).order('id'))
+  ]);
   const rows=content.querySelector('#expense-rows');
+  const sjRows=content.querySelector('#sj-expense-rows');
+  if(dispatchError){sjRows.innerHTML='<tr><td colspan="4">'+htmlEscape(dispatchError.message)+'</td></tr>';}
+  else{
+   const linked=(data||[]).filter(x=>x.document_id);
+   const totals=new Map();linked.forEach(x=>totals.set(x.document_id,(totals.get(x.document_id)||0)+Number(x.amount)));
+   content.querySelector('#sj-expense-count').textContent=(dispatches||[]).length+' SJ tersedia';
+   sjRows.innerHTML=(dispatches||[]).length?(dispatches||[]).map(d=>'<tr><td>'+htmlEscape(new Date(d.created_at).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'}))+'</td><td><strong>'+htmlEscape(d.display_no)+'</strong></td><td>'+idr(totals.get(d.id)||0)+'</td><td><button type="button" class="trade-secondary" data-sj-expense="'+htmlEscape(d.id)+'" data-sj-label="'+htmlEscape(d.display_no)+'">Tambah Biaya</button></td></tr>').join(''):'<tr><td colspan="4" class="product-empty">Belum ada Surat Jalan disetujui.</td></tr>';
+  }
   if(error){rows.innerHTML='<tr><td colspan="5">'+htmlEscape(error.message)+'</td></tr>';return}
   const xs=data||[];
   content.querySelector('#expense-sum').textContent='Total '+xs.length+' catatan: '+idr(xs.reduce((n,x)=>n+Number(x.amount),0));
@@ -376,6 +387,23 @@ async function showOperatingExpenses(){
   editor.innerHTML='';
  }
  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('#expense-submit'),error=content.querySelector('#expense-error'),value=readNumber(form.querySelector('#expense-amount'));if(!Number.isSafeInteger(value)||value<=0){error.textContent='Nominal harus bilangan bulat lebih dari nol.';return}btn.disabled=true;const {error:err}=await api.rpc('gaspos_add_operating_expense_once',{p_date:form.querySelector('#expense-date').value,p_category:form.querySelector('#expense-category').value,p_description:form.querySelector('#expense-description').value.trim(),p_amount:value,p_request:expenseRequest});if(err){error.textContent=err.message;btn.disabled=false;return}await showOperatingExpenses()};
+ content.querySelector('#sj-expense-rows').onclick=async e=>{
+  const add=e.target.closest('[data-sj-expense]');
+  if(!add)return;
+  const documentId=add.dataset.sjExpense,sjLabel=add.dataset.sjLabel;
+  editor.innerHTML='<div class="trade-overlay"><section class="trade-dialog" role="dialog" aria-modal="true"><h2>Tambah Biaya '+htmlEscape(sjLabel)+'</h2><form id="sj-expense-form" class="logistics-form"><label>Keterangan Biaya<input id="sj-expense-description" maxlength="260" required placeholder="Contoh: BBM, tol, bongkar muat"></label><label>Nominal (Rp)<input type="number" id="sj-expense-amount" min="1" max="100000000000" step="1" required placeholder="0"></label><p id="sj-expense-error" role="alert"></p><div class="trade-actions"><button type="submit" class="trade-add">Simpan Biaya SJ</button><button type="button" class="trade-secondary" id="sj-expense-close">Batal</button></div></form></section></div>';
+  const sf=editor.querySelector('#sj-expense-form');
+  editor.querySelector('#sj-expense-close').onclick=()=>editor.innerHTML='';
+  sf.onsubmit=async ev=>{
+   ev.preventDefault();
+   const btn=sf.querySelector('button[type="submit"]'),msg=sf.querySelector('#sj-expense-error'),amount=readNumber(sf.querySelector('#sj-expense-amount')),description=sf.querySelector('#sj-expense-description').value.trim();
+   if(!Number.isSafeInteger(amount)||amount<=0){msg.textContent='Nominal harus bilangan bulat lebih dari nol.';return}
+   btn.disabled=true;
+   const {error:err}=await api.rpc('gaspos_add_dispatch_expense_once',{p_document:documentId,p_description:description,p_amount:amount,p_request:crypto.randomUUID()});
+   if(err){msg.textContent=err.message;btn.disabled=false;return}
+   await load();
+  };
+ };
  content.querySelector('#expense-rows').onclick=async e=>{
   const edit=e.target.closest('[data-expense-edit]'),del=e.target.closest('[data-expense-delete]');
   if(edit){
