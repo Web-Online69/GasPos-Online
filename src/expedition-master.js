@@ -8,6 +8,8 @@ const masters = [
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function showExpeditionMaster(host,api,role){
  let current='drivers', cache={}, areas=[];
+ const areaResult=await api.from('expedition_areas').select('id,code,name,active').order('code');
+ if(!areaResult.error)areas=areaResult.data||[];
  host.innerHTML='<div class="app-heading"><p>EXPEDISI</p><h1>Master Data Expedisi</h1><span>Kelola data dasar Expedisi dalam satu tempat.</span></div><div class="app-menu-grid" id="exp-master-tabs"></div><section class="app-data-panel" id="exp-master-panel"></section>';
  const tabs=host.querySelector('#exp-master-tabs'),panel=host.querySelector('#exp-master-panel');
  tabs.innerHTML=masters.map(m=>'<button type="button" class="app-menu-tile" data-master="'+m.key+'"><strong>Master '+m.title+'</strong><small>Kelola data →</small></button>').join('');
