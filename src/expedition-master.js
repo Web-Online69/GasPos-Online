@@ -46,27 +46,29 @@ async function showExpeditionMasterContent(host,api,role,onBack){
 export async function showExpeditionMaster(host,api,role,onBack){
  const items=[
   ['master','▦','Master Data','Sopir, kendaraan, wilayah, tarif, dan kategori BOP'],
-  ['sj','🚚','Surat Jalan','Pencatatan pengiriman dan tujuan'],
-  ['invoice','▤','Invoice','Pembuatan tagihan expedisi'],
-  ['payment','↔','Pembayaran','Pencatatan penerimaan pembayaran'],
-  ['bop','▣','BOP','Biaya operasional, terpisah dari Surat Jalan'],
-  ['reports','▥','Rekap','Ringkasan transaksi expedisi']
+  ['sj','🚚','Surat Jalan Expedisi','Pencatatan pengiriman dan tujuan'],
+  ['invoice','▤','Invoice Expedisi','Pembuatan tagihan expedisi'],
+  ['payment','↔','Pembayaran Expedisi','Pencatatan penerimaan pembayaran'],
+  ['bop','▣','BOP Expedisi','Biaya operasional, terpisah dari Surat Jalan'],
+  ['reports','▥','Rekap Expedisi','Ringkasan transaksi expedisi']
  ];
  const shell=host.closest('.app-shell');shell?.classList.add('expedition-mode');
- const render=(active='home')=>{
-  host.innerHTML='<div class="expedition-app"><header class="expedition-top"><div class="expedition-brand"><span class="expedition-brand-mark">E</span><div><strong>EXPEDISI</strong><small>LINGKAR PERDANA ENERGI</small></div></div><button type="button" class="expedition-exit" id="exp-home-back">← Menu Gaspos</button></header><div class="expedition-layout"><aside class="expedition-sidebar"><div class="expedition-side-caption">MENU EXPEDISI</div><button type="button" class="expedition-nav '+(active==='home'?'active':'')+'" data-exp-menu="home"><span>⌂</span> Dashboard</button>'+items.map(([id,ico,title])=>'<button type="button" class="expedition-nav '+(active===id?'active':'')+'" data-exp-menu="'+id+'"><span>'+ico+'</span>'+title+'</button>').join('')+'<div class="expedition-side-foot">Akses: '+esc(role)+'</div></aside><main class="expedition-workspace" id="exp-workspace"></main></div></div>';
-  host.querySelector('#exp-home-back').onclick=()=>{shell?.classList.remove('expedition-mode');onBack?.()};
-  host.querySelector('.expedition-sidebar').onclick=async e=>{const b=e.target.closest('[data-exp-menu]');if(!b)return;await openPage(b.dataset.expMenu)};
-  if(active==='home')renderHome(host.querySelector('#exp-workspace'));
-  else if(active==='master')showExpeditionMasterContent(host.querySelector('#exp-workspace'),api,role,()=>openPage('home'));
-  else renderPlaceholder(active,host.querySelector('#exp-workspace'));
- };
- function renderHome(workspace){
-  workspace.innerHTML='<div class="expedition-welcome"><p>OPERASIONAL</p><h1>Dashboard Expedisi</h1><span>Gunakan satu navigasi di samping untuk membuka setiap bagian Expedisi.</span></div><div class="expedition-stats"><div><small>MODUL</small><strong>06</strong><span>Menu tersedia di navigasi</span></div><div><small>DATA DASAR</small><strong>05</strong><span>Kelompok master data</span></div></div>';
+ const header='<header class="expedition-top"><div class="expedition-brand"><span class="expedition-brand-mark">E</span><div><strong>EXPEDISI</strong><small>LINGKAR PERDANA ENERGI</small></div></div><button type="button" class="expedition-exit" id="exp-home-back">← Menu Gaspos</button></header>';
+ function bindExit(){host.querySelector('#exp-home-back')?.addEventListener('click',()=>{shell?.classList.remove('expedition-mode');onBack?.()})}
+ function renderHome(){
+  host.innerHTML='<div class="expedition-app">'+header+'<main class="expedition-home"><div class="expedition-welcome"><div><p>MODUL OPERASIONAL</p><h1>Expedisi</h1><span>Kelola seluruh aktivitas pengiriman dalam satu tempat.</span></div><div class="expedition-user">Akses: '+esc(role)+'</div></div><div class="expedition-home-grid">'+items.map(([id,ico,title,desc])=>'<button type="button" class="expedition-home-card" data-open="'+id+'"><span class="expedition-home-icon">'+ico+'</span><strong>'+title+'</strong><small>'+desc+'</small><b>Buka menu <span aria-hidden="true">→</span></b></button>').join('')+'</div></main></div>';
+  bindExit();
+  host.querySelector('.expedition-home-grid').onclick=e=>{const b=e.target.closest('[data-open]');if(b)openPage(b.dataset.open)};
  }
- function renderPlaceholder(key,workspace){
-  const item=items.find(x=>x[0]===key);workspace.innerHTML='<div class="expedition-subpage"><div class="app-heading"><p>OPERASIONAL EXPEDISI</p><h1>'+item[2]+'</h1><span>'+item[3]+'.</span></div><section class="app-data-panel expedition-data-panel"><h2>Halaman '+item[2]+'</h2><p>Kerangka halaman ini sudah dipisahkan dari navigasi utama Gaspos. Fitur transaksi akan dibuat pada tahap berikutnya.</p></section></div>';
+ function renderPage(key){
+  const item=items.find(x=>x[0]===key);if(!item)return renderHome();
+  host.innerHTML='<div class="expedition-app">'+header+'<main class="expedition-page-wrap"><button type="button" class="expedition-page-back" id="exp-page-back">← Kembali ke Menu Expedisi</button><div id="exp-page-content"></div></main></div>';
+  bindExit();
+  host.querySelector('#exp-page-back').onclick=renderHome;
+  const content=host.querySelector('#exp-page-content');
+  if(key==='master')showExpeditionMasterContent(content,api,role,renderHome);
+  else content.innerHTML='<div class="expedition-page-heading"><p>MODUL OPERASIONAL</p><h1>'+item[2]+'</h1><span>'+item[3]+'.</span></div><section class="expedition-placeholder"><span class="expedition-placeholder-icon">'+item[1]+'</span><h2>Halaman '+item[2]+'</h2><p>Kerangka menu ini sudah disiapkan. Fitur transaksi akan dikerjakan pada tahap berikutnya.</p></section>';
  }
- async function openPage(key){render(key)}
- render();
+ function openPage(key){renderPage(key)}
+ renderHome();
 }
