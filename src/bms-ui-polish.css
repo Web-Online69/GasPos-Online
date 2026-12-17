@@ -2261,3 +2261,132 @@
  .app-shell #app-content .expedition-data-panel table.mobile-records>tbody>tr{background:#193342;border-color:#3a5868;border-radius:10px}
  .app-shell #app-content .expedition-data-panel table.mobile-records>tbody>tr>td{font-size:12px}
 }
+
+
+/* Dedicated Expedisi workspace: independent from the main GASPOS navigation. */
+.app-shell.expedition-mode {
+  display:block!important;
+  width:100%!important;
+  min-height:100vh!important;
+  height:auto!important;
+  overflow:visible!important;
+  background:#f3f6fb!important;
+}
+.app-shell.expedition-mode>.app-sidebar,
+.app-shell.expedition-mode .app-topbar { display:none!important; }
+.app-shell.expedition-mode>.app-main {
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:100vh!important;
+  margin:0!important;
+}
+.app-shell.expedition-mode .app-content {
+  width:100%!important;
+  max-width:none!important;
+  min-height:100vh!important;
+  padding:0!important;
+  margin:0!important;
+}
+.expedition-app {
+  --exp-ink:#172b4d;
+  --exp-muted:#718096;
+  --exp-blue:#173f70;
+  min-height:100vh;
+  color:var(--exp-ink);
+  background:#f3f6fb;
+  font-family:inherit;
+}
+.expedition-top {
+  min-height:76px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:14px clamp(16px,4vw,48px);
+  color:#fff;
+  background:linear-gradient(115deg,#102d50,#1e5687);
+  box-shadow:0 4px 18px #102d5022;
+}
+.expedition-brand { display:flex;align-items:center;gap:12px; }
+.expedition-brand-mark {
+  display:grid;place-items:center;width:42px;height:42px;border-radius:12px;
+  background:#ffffff1c;border:1px solid #ffffff50;color:#fff;font-size:21px;font-weight:800;
+}
+.expedition-brand strong { display:block;font-size:16px;letter-spacing:1.5px; }
+.expedition-brand small { display:block;margin-top:3px;color:#d3e2f2;font-size:10px;letter-spacing:1.1px; }
+.expedition-exit {
+  min-height:40px;padding:8px 14px;border:1px solid #ffffff70;border-radius:9px;
+  background:#ffffff12;color:#fff;font-weight:650;
+}
+.expedition-layout { display:grid;grid-template-columns:248px minmax(0,1fr);min-height:calc(100vh - 76px); }
+.expedition-sidebar {
+  display:flex;flex-direction:column;gap:7px;padding:24px 14px;
+  background:#fff;border-right:1px solid #e2e8f0;
+}
+.expedition-side-caption { padding:0 12px 9px;color:#8795a8;font-size:10px;font-weight:800;letter-spacing:1.2px; }
+.expedition-nav {
+  display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 12px;
+  border:0;border-radius:9px;background:transparent;color:#43546b;text-align:left;font-size:13px;font-weight:650;
+}
+.expedition-nav span { display:inline-grid;place-items:center;width:24px;font-size:18px; }
+.expedition-nav.active,.expedition-nav:hover { color:#174b7d;background:#eaf2fb; }
+.expedition-side-foot { margin-top:auto;padding:18px 12px 0;border-top:1px solid #edf1f6;color:#8795a8;font-size:11px; }
+.expedition-workspace { min-width:0;width:100%;max-width:1440px;margin:0 auto;padding:clamp(18px,3vw,38px); }
+.expedition-welcome { margin-bottom:22px; }
+.expedition-welcome>p,.expedition-subpage .app-heading>p { margin:0 0 7px;color:#5480a8;font-size:11px;font-weight:800;letter-spacing:1.3px; }
+.expedition-welcome h1 { margin:0;color:#172b4d;font-size:clamp(24px,3vw,32px); }
+.expedition-welcome>span { display:block;margin-top:7px;color:#718096;font-size:14px; }
+.expedition-stats { display:grid;grid-template-columns:repeat(2,minmax(0,210px));gap:12px;margin:0 0 22px; }
+.expedition-stats>div { display:grid;gap:4px;padding:15px 17px;border:1px solid #e1e8f0;border-radius:12px;background:#fff; }
+.expedition-stats small { color:#8190a3;font-size:10px;font-weight:800;letter-spacing:1px; }
+.expedition-stats strong { color:#173f70;font-size:25px; }
+.expedition-stats span { color:#718096;font-size:12px; }
+.expedition-home-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px; }
+.expedition-home-card {
+  display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;min-height:174px;
+  padding:19px;border:1px solid #e0e7f0;border-radius:13px;background:#fff;color:#172b4d;
+  text-align:left;box-shadow:0 3px 12px #183b6010;transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+.expedition-home-card:hover { transform:translateY(-2px);border-color:#9bb8d5;box-shadow:0 8px 20px #183b6018; }
+.expedition-home-icon { display:grid;place-items:center;width:39px;height:39px;border-radius:10px;background:#eaf2fb;color:#1d568a;font-size:20px; }
+.expedition-home-card strong { font-size:15px; }
+.expedition-home-card small { color:#718096;font-size:12px;line-height:1.5; }
+.expedition-home-card b { margin-top:auto;color:#1b5a91;font-size:12px; }
+.expedition-subpage { width:100%;min-width:0; }
+.expedition-subpage .app-heading { margin:14px 0 20px; }
+.expedition-subpage .app-heading h1 { color:#172b4d; }
+.expedition-back { min-height:40px;padding:8px 13px;border-radius:9px; }
+.expedition-master-tabs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 18px; }
+.expedition-master-tabs .expedition-menu-card { min-width:0;min-height:76px;padding:12px;border:1px solid #e0e7f0;border-radius:10px;background:#fff;text-align:left; }
+.expedition-master-tabs .expedition-menu-card strong { font-size:12px; }
+.expedition-master-tabs .expedition-menu-card small { color:#718096;font-size:11px; }
+.expedition-data-panel { border:1px solid #e0e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px #183b600a; }
+@media(max-width:900px) {
+ .expedition-layout { grid-template-columns:205px minmax(0,1fr); }
+ .expedition-home-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .expedition-master-tabs { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+ .expedition-top { min-height:64px;padding:10px 14px; }
+ .expedition-brand-mark { width:36px;height:36px; }
+ .expedition-brand strong { font-size:14px; }
+ .expedition-brand small { font-size:9px; }
+ .expedition-exit { min-height:38px;padding:7px 10px;font-size:12px; }
+ .expedition-layout { display:flex;flex-direction:column;min-height:calc(100vh - 64px); }
+ .expedition-sidebar {
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+   padding:9px 10px;border-right:0;border-bottom:1px solid #e2e8f0;
+ }
+ .expedition-side-caption,.expedition-side-foot { display:none; }
+ .expedition-nav { justify-content:center;gap:5px;min-height:40px;padding:7px 5px;font-size:11px;text-align:center; }
+ .expedition-nav span { width:auto;font-size:15px; }
+ .expedition-workspace { padding:18px 13px 28px; }
+ .expedition-home-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+ .expedition-home-card { min-height:155px;padding:13px;gap:7px; }
+ .expedition-home-card strong { font-size:13px; }
+ .expedition-home-card small { font-size:11px; }
+ .expedition-stats { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+ .expedition-master-tabs { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+ .expedition-master-tabs .expedition-menu-card { min-height:68px;padding:10px; }
+}
