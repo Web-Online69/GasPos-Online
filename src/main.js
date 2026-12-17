@@ -427,11 +427,12 @@ async function showCashFlow(){
  const purchaseIds=new Set((docs.data||[]).filter(x=>x.document_type==='PURCHASE').map(x=>x.id));
  const tx=[];
  for(const p of payments.data||[]){
-  const d=docMap.get(p.document_id),amount=Number(p.amount||0),date=String(p.paid_at||'').slice(0,10);
-  if(!date||!Number.isFinite(amount))continue;
-  if(d?.document_type==='SALE')tx.push({date,kind:'Penerimaan Penjualan',label:d.display_no||'INV',in:amount,out:0});
-  else if(d?.document_type==='PURCHASE')tx.push({date,kind:'Pembayaran Pembelian',label:d.display_no||'Pembelian',in:0,out:amount});
-  else tx.push({date,kind:'Pembayaran Dokumen Lain',label:d?.display_no||'Dokumen tidak dikenali',in:0,out:amount});
+  const d=docMap.get(p.document_id),amount=Number(p.amount||0);
+  const date=p.paid_at?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(p.paid_at)):'';
+  if(d?.status!=='APPROVED'||!date||!Number.isFinite(amount))continue;
+  if(d.document_type==='SALE')tx.push({date,kind:'Penerimaan Penjualan',label:d.display_no||'INV',in:amount,out:0});
+  else if(d.document_type==='PURCHASE')tx.push({date,kind:'Pembayaran Pembelian',label:d.display_no||'Pembelian',in:0,out:amount});
+  else tx.push({date,kind:'Pembayaran Dokumen Lain',label:d.display_no||'Dokumen tidak dikenali',in:0,out:amount});
  }
  for(const x of expenses.data||[]){
   if(x.document_id&&purchaseIds.has(x.document_id))continue;
