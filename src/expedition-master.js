@@ -62,8 +62,7 @@ export async function showExpeditionMaster(host,api,role,onBack){
   else renderPlaceholder(active,host.querySelector('#exp-workspace'));
  };
  function renderHome(workspace){
-  workspace.innerHTML='<div class="expedition-welcome"><p>OPERASIONAL</p><h1>Dashboard Expedisi</h1><span>Kelola seluruh kegiatan expedisi dari satu halaman.</span></div><div class="expedition-stats"><div><small>MODUL</small><strong>06</strong><span>Menu Expedisi</span></div><div><small>DATA DASAR</small><strong>05</strong><span>Master tersedia</span></div></div><div class="expedition-home-grid">'+items.map(([id,ico,title,desc])=>'<button type="button" class="expedition-home-card" data-exp-menu="'+id+'"><span class="expedition-home-icon">'+ico+'</span><strong>'+title+'</strong><small>'+desc+'</small><b>Buka halaman →</b></button>').join('')+'</div>';
-  workspace.onclick=async e=>{const b=e.target.closest('[data-exp-menu]');if(b)await openPage(b.dataset.expMenu)};
+  workspace.innerHTML='<div class="expedition-welcome"><p>OPERASIONAL</p><h1>Dashboard Expedisi</h1><span>Gunakan satu navigasi di samping untuk membuka setiap bagian Expedisi.</span></div><div class="expedition-stats"><div><small>MODUL</small><strong>06</strong><span>Menu tersedia di navigasi</span></div><div><small>DATA DASAR</small><strong>05</strong><span>Kelompok master data</span></div></div>';
  }
  function renderPlaceholder(key,workspace){
   const item=items.find(x=>x[0]===key);workspace.innerHTML='<div class="expedition-subpage"><div class="app-heading"><p>OPERASIONAL EXPEDISI</p><h1>'+item[2]+'</h1><span>'+item[3]+'.</span></div><section class="app-data-panel expedition-data-panel"><h2>Halaman '+item[2]+'</h2><p>Kerangka halaman ini sudah dipisahkan dari navigasi utama Gaspos. Fitur transaksi akan dibuat pada tahap berikutnya.</p></section></div>';
