@@ -224,7 +224,8 @@ async function showLogistics(status='',mode=''){
   const {data,error}=await readAll(api.from('gas_logistics_requests').select('id,direction,partner_id,product_id,full_qty,empty_qty,status,created_at,notes,rejection_reason,display_no,sj_group_id,purchase_document_id').eq('direction',isReceipt?'IN':'OUT').order('created_at',{ascending:false}).order('id'));
   if(!rows?.isConnected)return;
   if(error){content.querySelector('#log-error').textContent=error.message;return}
-  const grouped=groupedRequests(data||[]);
+  // Penerimaan pembelian dicatat per transaksi fisik; jangan gabungkan beberapa penerimaan hanya karena memiliki sj_group_id yang sama.
+  const grouped=isReceipt?(data||[]).map(record=>({...record,loads:[record]})):groupedRequests(data||[]);
   const sjEditState=new Map();
   if(!isReceipt&&grouped.length){const state=await api.rpc('gaspos_delivery_sj_edit_status');if(state.error)content.querySelector('#log-error').textContent='Status edit Surat Jalan belum tersedia: '+state.error.message;else for(const item of state.data||[])sjEditState.set(item.group_id,item);}
   let locked=new Set();
