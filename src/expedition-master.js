@@ -6,7 +6,7 @@ const masters = [
  {key:'bop',table:'expedition_bop_categories',title:'Kategori BOP',fields:[['code','Kode Kategori','text',true],['name','Nama Kategori','text',true],['active','Status','bool',false]]}
 ];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export async function showExpeditionMaster(host,api,role){
+async function showExpeditionMasterContent(host,api,role){
  let current='drivers', cache={}, areas=[];
  const areaResult=await api.from('expedition_areas').select('id,code,name,active').order('code');
  if(!areaResult.error)areas=areaResult.data||[];
@@ -40,4 +40,24 @@ export async function showExpeditionMaster(host,api,role){
   }
  }
  await load();
+}
+
+export async function showExpeditionMaster(host,api,role){
+ const items=[
+  ['master','▦','Master Data','Sopir, kendaraan, wilayah, tarif, dan kategori BOP'],
+  ['sj','🚚','Surat Jalan Expedisi','Pencatatan pengiriman dan tujuan'],
+  ['invoice','▤','Invoice Expedisi','Pembuatan tagihan expedisi'],
+  ['payment','↔','Pembayaran Expedisi','Pencatatan penerimaan pembayaran'],
+  ['bop','▣','BOP Expedisi','Biaya operasional expedisi, terpisah dari Surat Jalan'],
+  ['reports','▥','Rekap Expedisi','Ringkasan transaksi expedisi']
+ ];
+ host.innerHTML='<div class="app-heading"><p>OPERASIONAL</p><h1>Expedisi</h1><span>Semua aktivitas dan master data Expedisi ada di sini.</span></div><div class="app-menu-grid">'+items.map(([id,ico,title,desc])=>'<button type="button" class="app-menu-tile" data-exp-menu="'+id+'"><span class="app-menu-icon">'+ico+'</span><strong>'+title+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
+ host.onclick=async e=>{
+  const b=e.target.closest('[data-exp-menu]');if(!b)return;
+  const key=b.dataset.expMenu;
+  if(key==='master'){await showExpeditionMasterContent(host,api,role);return}
+  const item=items.find(x=>x[0]===key);
+  host.innerHTML='<div class="app-heading"><p>EXPEDISI</p><h1>'+item[2]+'</h1><span>Bagian ini belum dibuat. Menu lain tetap tersedia di Expedisi.</span></div><button type="button" class="trade-secondary" id="exp-back">← Kembali ke Expedisi</button>';
+  host.querySelector('#exp-back').onclick=()=>showExpeditionMaster(host,api,role);
+ };
 }
