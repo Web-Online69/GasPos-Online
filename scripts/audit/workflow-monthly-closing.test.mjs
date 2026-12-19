@@ -47,12 +47,12 @@ test('Tombol pengisian mengarah ke formulir yang diizinkan dan referensi tertent
  const refs=['FK-123','FK-124'];
  assert.deepEqual(refs.map(ref=>closingTask('invoice','2026-11-01',ref).ref),refs);
  assert.equal(closingTask('purchase','2026-11-01','PB-1').view,'warehouse_receipts');
- assert.equal(closingTask('bop','2026-11-01').view,'operational');
+ assert.equal(closingTask('hpp','2026-11-01').view,'gas_financial_entries');
  assert.equal(closingTask('returns','2026-11-01','TB-1').view,'cylinder_returns');
  assert.equal(closingTask('constructor','2026-11-01'),null);
  assert.equal(closingTask('bop','2026-11-12'),null);
 });
-test('Tanggal input manual sesuai bulan laporan, termasuk Februari kabisat',()=>{
+test('Periode laporan valid, termasuk Februari kabisat',()=>{
  assert.deepEqual(closingPeriodBounds('2026-11-01'),{min:'2026-11-01',max:'2026-11-30'});
  assert.deepEqual(closingPeriodBounds('2024-02-01'),{min:'2024-02-01',max:'2024-02-29'});
  assert.equal(closingPeriodBounds('2026-13-01'),null);
@@ -73,7 +73,16 @@ test('Closing membuka form per referensi dan mempertahankan periode ketika kemba
  assert.match(main,/navigate\('monthly_close',\{period:ctx\.period,returnToClosing:true\}\)/);
  assert.match(main,/lines\.filter\(x=>x\.document_id===task\.recordId\)/);
  assert.match(main,/b\.getAttribute\(attr\)===task\.stopId/);
- assert.match(main,/prepareClosingDate\(form\.querySelector\('#expense-date'\),task\.period\)/);
  assert.match(returns,/x\.dataset\.cylinderReceive===task\.recordId/);
  assert.match(returns,/confirmGaspos\('Terima '\+formatNumberId\(record\.quantity\)/);
+});
+
+test('Tidak menawarkan input baru yang tidak terdeteksi belum lengkap',()=>{
+ const page=fs.readFileSync(new URL('../../src/monthly-closing.js',import.meta.url),'utf8');
+ for(const kind of ['purchase_new','sale_new','bop','payment'])assert.equal(closingTask(kind,'2026-11-01'),null);
+ assert.equal(closingTask('invoice','2026-11-01'),null);
+ assert.equal(closingTask('purchase','2026-11-01',' '),null);
+ assert.doesNotMatch(page,/entryActions|action\('(?:purchase_new|sale_new|bop|payment)'/);
+ assert.match(page,/unknown\?'<li>/);
+ assert.match(page,/data-closing-confirm/);
 });

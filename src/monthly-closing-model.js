@@ -5,7 +5,7 @@ export function filterPeriods(rows,year,month){return rows.filter(r=>(!year||r.p
 export const metrics=[['sales','Penjualan neto'],['purchases','Pembelian neto (barang)'],['hpp','HPP estimasi'],['bop','Biaya operasional'],['profit','Laba bersih estimasi'],['cash_in','Kas masuk'],['cash_out','Kas keluar'],['cash_net','Arus kas bersih']];
 export function sumMetrics(rows){return Object.fromEntries(metrics.map(([k])=>[k,rows.some(r=>r.summary?.[k]==null)?null:rows.reduce((sum,r)=>sum+Number(r.summary[k]),0)]));}
 
-// A closing action is scoped to one exact reference (or a manual-entry form).
+// A closing action is scoped to an outstanding reference or a detected missing HPP basis.
 // The view/operation is locally allow-listed; no arbitrary route from the RPC.
 export const closingTaskTypes=Object.freeze({
  purchase:{view:'warehouse_receipts',label:'Isi penerimaan'},
@@ -16,11 +16,7 @@ export const closingTaskTypes=Object.freeze({
  invoice:{view:'trips',label:'Buat INV'},
  returns:{view:'cylinder_returns',label:'Terima tabung'},
  price:{view:'gas_financial_entries',label:'Isi nominal'},
- hpp:{view:'gas_financial_entries',label:'Isi dasar HPP'},
- bop:{view:'operational',label:'Isi BOP'},
- purchase_new:{view:'purchases',label:'Isi pembelian'},
- sale_new:{view:'sales',label:'Isi penjualan lama'},
- payment:{view:'gas_payments',label:'Isi pembayaran'}
+ hpp:{view:'gas_financial_entries',label:'Isi dasar HPP'}
 });
 export function closingPeriodBounds(period){
  if(!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(period||''))return null;
@@ -29,6 +25,7 @@ export function closingPeriodBounds(period){
 }
 export function closingTask(kind,period,ref=''){
  if(!Object.hasOwn(closingTaskTypes,kind)||!closingPeriodBounds(period))return null;
+ if(kind!=='hpp'&&!String(ref||'').trim())return null;
  const data=closingTaskTypes[kind];
  return {kind,period,ref:String(ref||''),view:data.view,label:data.label};
 }
