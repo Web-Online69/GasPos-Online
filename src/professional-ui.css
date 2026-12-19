@@ -1,0 +1,175 @@
+/* LPE visual system. Screen-only refinements; printing and transaction
+   structures remain governed by their existing layout and templates. */
+@media screen {
+  .app-shell {
+    --surface: #172a37;
+    --surface-2: #203744;
+    --line: #36505f;
+    --muted: #acc1cd;
+    --ink: #eef5f8;
+    --lpe-accent: #8ce0d4;
+    --lpe-primary: #087d85;
+    --lpe-radius: 12px;
+    background: #101e29;
+  }
+  .app-shell .app-content { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+  .app-shell .app-topbar { min-height: 64px; gap: 12px; background: #142633; }
+  .app-shell .topbar-mark img { width: 44px; height: 44px; flex: 0 0 44px; object-fit: contain; }
+  .app-shell .app-brand img { width: 48px; height: 48px; object-fit: contain; }
+  .app-shell .app-topbar:has(.owner-area-switch)>.role-chip { display: none; }
+  .app-shell .app-topbar>.owner-area-switch { margin: 0 0 0 auto; }
+  .app-shell .owner-area-switch>select { min-height: 44px; border-radius: 9px; font-size: 13px; }
+  .app-shell .app-heading h1 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; line-height: 1.25; letter-spacing: -.35px; }
+  .app-shell .app-heading p { font-size: 11px; letter-spacing: .65px; font-weight: 650; }
+  .app-shell .app-heading>span { color: var(--muted); }
+  .app-shell .app-data-panel,
+  .app-shell .app-kpi { border-color: var(--line); border-radius: var(--lpe-radius); background: var(--surface); }
+  .app-shell .app-data-panel>h2,
+  .app-shell :is(.app-panel-head,.trade-toolbar,.product-toolbar,.supplier-toolbar,.customer-toolbar) h2 { font-size: 16px; line-height: 1.35; font-weight: 700; }
+  .app-shell .back-to-home { color: var(--lpe-accent); font-weight: 650; }
+
+  /* Useful numbers lead the Owner dashboard. */
+  .app-shell #app-content .dashboard-heading { margin: 2px 0 16px; }
+  .app-shell .dashboard-heading h1 { margin-bottom: 0; }
+  .app-shell .owner-overview { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--lpe-radius); margin: 0 0 12px; }
+  .owner-overview-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 14px; }
+  .owner-overview-heading h2 { margin: 0; font-size: 16px; line-height: 1.35; }
+  .owner-overview-heading p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .app-shell .overview-link { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 5px 9px; border: 1px solid var(--line); background: transparent; color: var(--lpe-accent); border-radius: 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+  .app-shell .overview-link:hover { border-color: var(--lpe-accent); background: var(--surface-2); }
+  .owner-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+  .owner-metric { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: #142633; }
+  .owner-metric small { display: block; font-size: 12px; font-weight: 600; color: #c5d9e4; line-height: 1.4; }
+  .owner-metric strong { display: block; max-width: 100%; font-size: clamp(17px, 2vw, 24px); font-weight: 720; font-variant-numeric: tabular-nums; letter-spacing: -.4px; line-height: 1.25; overflow-wrap: anywhere; }
+  .owner-metric span:not([aria-hidden]) { display: block; font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .owner-metric-profit { border-color: #39736d; background: #17343b; }
+  .owner-metric [data-tone="positive"] { color: var(--lpe-accent); }
+  .owner-metric [data-tone="negative"], .financial-kpis [data-tone="negative"] strong { color: #ffaaa9; }
+  .owner-metric [data-tone="muted"], .financial-kpis [data-tone="muted"] strong { color: var(--muted); }
+  .owner-metric-receivable { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .owner-metric-receivable>div { min-width: 0; flex: 1 1 130px; }
+  .owner-metric-receivable strong { margin: 5px 0; }
+  .app-shell #app-content .dashboard-master { margin: 20px 0 0; }
+  .app-shell #app-content .dashboard-master .app-section-label { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .app-shell #app-content .dashboard-master #app-kpis { margin: 0 0 16px; }
+  .app-shell #app-content .dashboard-master #app-kpis>.app-kpi { min-height: 66px; padding: 10px 12px; background: #142633; }
+  .app-shell #app-content .dashboard-master #app-kpis>.app-kpi strong { font-size: 20px; }
+  .app-shell #app-content .dashboard-master #app-kpis>.app-kpi small { color: var(--muted); }
+  .app-shell #app-content .dashboard-department { border-radius: var(--lpe-radius); }
+  .app-shell #app-content .dashboard-department-heading { min-height: 60px; }
+  .app-shell #app-content .dashboard-department-heading strong { font-size: 14px; }
+  .app-shell #app-content .dashboard-department-link { min-height: 44px; }
+  .app-shell #app-content .dashboard-menu-label { font-size: 13px; }
+  .app-shell #app-content .work-summary .work-summary-button { background: #16323d; border-color: #3f6973; }
+  .app-shell #app-content .work-summary .work-summary-button>strong { color: var(--lpe-accent); }
+
+  /* Keep the existing single-column form flow, field widths, compact action
+     menus and role-specific controls; unify the shared control appearance. */
+  .app-shell :is(.app-data-panel,.trade-dialog,.product-modal,.supplier-dialog,.customer-dialog) form label { font-weight: 600; line-height: 1.45; }
+  .app-shell :is(.app-data-panel,.trade-dialog,.product-modal,.supplier-dialog,.customer-dialog) form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),select,textarea) { border-color: #43606f; color: var(--ink); border-radius: 9px; }
+  .app-shell :is(.app-data-panel,.trade-dialog,.product-modal,.supplier-dialog,.customer-dialog) form :is(input,textarea)::placeholder { color: #a3b8c6; opacity: 1; }
+  .app-shell :is(.app-data-panel,.trade-dialog,.product-modal,.supplier-dialog,.customer-dialog) form :is(input,select,textarea):focus-visible { outline: 2px solid var(--lpe-accent); outline-offset: 2px; }
+  .app-shell :is(.trade-add,.trade-save,.product-add,.product-save,.supplier-add,.supplier-save,.customer-add,.customer-save) { border-color: #2f9599; background: var(--lpe-primary); color: #fff; font-weight: 650; }
+  .app-shell :is(.trade-add,.trade-save,.product-add,.product-save,.supplier-add,.supplier-save,.customer-add,.customer-save):hover { background: #096c76; }
+  .app-shell :is(.trade-secondary,.trade-view,.user-edit,.user-toggle) { border-color: #456474; background: #253e4d; color: var(--ink); }
+  .app-shell :is(.trade-secondary,.trade-view,.user-edit,.user-toggle):hover { border-color: #72b6bd; background: #2a4757; }
+  .app-shell button:disabled { opacity: .58; cursor: not-allowed; }
+
+  /* Laba Rugi and Closing: period controls, readable currency, explicit profit. */
+  .app-shell .closing-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px!important; align-items: end; padding: 12px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #142633; }
+  .app-shell .closing-filters label { margin: 0; min-width: 0; color: #c5d9e4; font-size: 12px; }
+  .app-shell .closing-filters select { box-sizing: border-box; min-width: 0; width: 100%; margin: 6px 0 0; min-height: 44px; background: var(--surface); }
+  .app-shell #pl-period { display: block; margin: 4px 0 10px; color: var(--ink); font-size: 14px; }
+  .app-shell .financial-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 12px 0; }
+  .app-shell .financial-kpis .app-kpi { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 90px; gap: 4px; background: #142633; }
+  .app-shell .financial-kpis .app-kpi strong { margin: 0; font-size: clamp(17px, 2vw, 22px); line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .app-shell .financial-kpis .financial-kpi-profit { background: #17343b; border-color: #39736d; }
+  .app-shell .financial-kpis .financial-kpi-profit[data-tone="normal"] strong { color: var(--lpe-accent); }
+  .app-shell .financial-kpis [data-tone="negative"] strong { color: #ffaaa9; }
+  .app-shell .financial-kpis [data-tone="muted"] strong { color: var(--muted); }
+  .app-shell .closing-overview-kpis { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .app-shell :is(#pl-note,#pl-bop-note,#closing-status,.closing-subtitle,.app-disclaimer) { font-size: 12px; line-height: 1.55; color: var(--muted); }
+  .app-shell #app-content .product-table.report-breakdown { width: 100%; min-width: 0!important; table-layout: auto; margin: 0; }
+  .app-shell .report-breakdown tbody th { width: 55%; white-space: normal; font-weight: 600; text-align: left; }
+  .app-shell .report-breakdown tbody td { white-space: normal; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .app-shell .report-breakdown tr:has(>th):last-child :is(th,td) { padding-bottom: 14px; }
+  .app-shell .report-breakdown #pl-lines tr:last-child :is(th,td) { background: #193a40; color: var(--ink); font-weight: 750; }
+  .app-shell .closing-period { background: #142633; border-color: var(--line); border-radius: 10px; }
+  .app-shell .closing-ref-action { background: var(--surface); border-color: var(--line); }
+  .app-shell .closing-ref-action .closing-action { min-height: 44px; }
+  .app-shell .closing-badge.done { background: #1b473b; color: #a5e8c4; }
+  .app-shell .closing-badge.pending { background: #493b21; color: #f6d58e; }
+  .app-shell .closing-badge.current { background: #254459; color: #b5def4; }
+
+  /* Transaction reports retain all date/search filters and export actions. */
+  .app-shell #report-filters.history-filter-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px!important; align-items: end; max-width: none!important; padding: 12px; margin: 0 0 12px; background: #142633; border: 1px solid var(--line); border-radius: 10px; }
+  .app-shell #report-filters label { display: block; margin: 0; min-width: 0; font-size: 12px; color: #c5d9e4; }
+  .app-shell #report-filters label>:is(input,select) { display: block; width: 100%; margin-top: 5px; min-height: 44px; }
+  .app-shell #report-filters>button { min-height: 44px; }
+  .app-shell #report-totals { grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 10px; }
+  .app-shell #report-totals>div { min-width: 0; border-radius: 10px; background: #142633; }
+  .app-shell #report-totals strong { font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .app-shell #report-count,.app-shell #cf-note { color: var(--muted); font-size: 12px; }
+
+  /* Login: one uninterrupted password field with a real eye control. */
+  #app>main.login-screen { background: radial-gradient(ellipse at 15% 0%,#234963 0%,transparent 59%),linear-gradient(145deg,#102638,#101b29 75%); }
+  #app>main.login-screen header .brand-logo { width: 90px; height: 90px; object-fit: contain; border-radius: 16px; background: #172c3c; }
+  #app>main.login-screen header h1 { font-size: clamp(23px,5vw,30px); letter-spacing: -.45px; }
+  #app>main.login-screen .card { border-radius: 16px; background: #172b3b; border-color: #3c586b; box-shadow: 0 12px 36px #040e1859; }
+  #app>main.login-screen #form .input-wrap { display: flex; height: 50px; min-height: 50px; border-radius: 9px; }
+  #app>main.login-screen #form .password-wrap { display: grid; grid-template-columns: minmax(0,1fr) 48px; align-items: stretch; }
+  #app>main.login-screen #form .password-wrap input { height: 100%; min-height: 0; padding: 10px 12px; }
+  #app>main.login-screen #form .password-wrap .toggle-password { width: 48px; min-width: 48px; height: 100%; min-height: 44px; padding: 0; border: 0; margin: 0; border-radius: 8px; display: grid; place-items: center; color: #abc5d4; background: transparent; }
+  #app>main.login-screen .toggle-password:hover { color: #8ce0d4; background: #203744; }
+  #app>main.login-screen .toggle-password:focus-visible { outline-offset: -3px; }
+  #app>main.login-screen .toggle-password svg { width: 22px; height: 22px; }
+  #app>main.login-screen .toggle-password .eye-hide,
+  #app>main.login-screen .toggle-password[aria-pressed="true"] .eye-show { display: none; }
+  #app>main.login-screen .toggle-password[aria-pressed="true"] .eye-hide { display: block; }
+  #app>main.login-screen .submit { background: #087d85; min-height: 48px; color: #fff; font-weight: 700; }
+}
+
+@media screen and (min-width: 1050px) {
+  .app-shell #app-content .dashboard-departments { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .app-shell #pl-kpis { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+@media screen and (max-width: 760px) {
+  .app-shell .owner-overview { padding: 12px; }
+  .owner-overview-heading { margin-bottom: 10px; }
+  .owner-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .owner-metric { padding: 10px; gap: 4px; }
+  .owner-metric small { font-size: 12px; }
+  .owner-metric strong { font-size: clamp(15px,4vw,19px); letter-spacing: -.25px; }
+  .owner-metric-receivable { grid-column: 1/-1; }
+  .owner-metric-receivable strong { font-size: 19px; }
+  .app-shell .financial-kpis, .app-shell .closing-overview-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .app-shell .financial-kpis .app-kpi { padding: 11px; min-height: 78px; }
+  .app-shell .financial-kpis .app-kpi strong { font-size: clamp(15px,4vw,19px); }
+  .app-shell :is(#pl-kpis,#cf-kpis) .financial-kpi-profit { grid-column: 1/-1; }
+  .app-shell :is(#pl-kpis,#cf-kpis) .financial-kpi-profit strong { font-size: 22px; }
+  .app-shell #report-filters.history-filter-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-shell #report-filters label:first-child { grid-column: 1/-1; }
+  .app-shell #report-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-shell #report-totals strong { font-size: clamp(15px,4vw,19px); }
+}
+@media screen and (max-width: 650px) {
+  /* Existing Owner header uses explicit mobile sizing; replace only these
+     measurements so logo, selector and the new notification remain one row. */
+  .app-shell .app-topbar:has(.owner-area-switch) { height: 62px!important; min-height: 62px!important; max-height: 62px!important; gap: 7px!important; padding: 7px 12px!important; }
+  .app-shell .app-topbar:has(.owner-area-switch)>.menu-toggle { flex: 0 0 40px!important; width: 40px!important; min-width: 40px!important; height: 40px!important; min-height: 40px!important; }
+  .app-shell .app-topbar:has(.owner-area-switch)>.topbar-mark { flex: 0 0 42px!important; width: 42px!important; max-width: 42px!important; }
+  .app-shell .app-topbar:has(.owner-area-switch)>.topbar-mark img { width: 42px!important; height: 42px!important; flex: 0 0 42px!important; }
+  .app-shell .app-topbar:has(.owner-area-switch)>.owner-area-switch>select { height: 44px!important; min-height: 44px!important; max-height: 44px!important; padding-right: 20px!important; }
+  .app-shell #app-content .dashboard-master #app-kpis>.app-kpi { min-height: 64px!important; padding: 9px 8px!important; }
+  .app-shell #app-content .dashboard-master #app-kpis>.app-kpi small { font-size: 11px!important; }
+  .app-shell #app-content .dashboard-master #app-kpis>.app-kpi strong { font-size: 18px!important; }
+  .app-shell .closing-filters { gap: 9px!important; padding: 10px; }
+  .app-shell .closing-filters select { padding: 8px; font-size: 16px; }
+}
+@media screen and (max-width: 350px) {
+  .app-shell .closing-filters, .app-shell #report-filters.history-filter-form { grid-template-columns: minmax(0,1fr); }
+  .owner-overview-heading .overview-link,.owner-metric-receivable .overview-link { padding-inline: 7px; }
+  .owner-metric { padding: 9px; }
+  .owner-metric small { font-size: 11px; }
+  .owner-metric strong { font-size: 15px; }
+}

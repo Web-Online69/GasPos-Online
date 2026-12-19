@@ -1,27 +1,12 @@
 import {downloadWorkbook,openOutput} from './transaction-output.js';
 import {promptGaspos} from './system-dialog.js';
 import './monthly-closing.css';
-import {readAll} from './history-filters.js';
-import {monthLabel,timeLabel,closingStatus,closingWorkCount,filterPeriods,metrics,sumMetrics,closingTask,invoiceReceivables,closingNoticeSummary} from './monthly-closing-model.js';
+import {loadReceivables} from './receivables.js';
+import {monthLabel,timeLabel,closingStatus,closingWorkCount,filterPeriods,metrics,sumMetrics,closingTask,closingNoticeSummary} from './monthly-closing-model.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>value==null?'Belum valid':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(value));
 const number=value=>new Intl.NumberFormat('id-ID').format(Number(value||0));
-async function loadReceivables(api,withLabels=false){
- const result=await readAll(api.from('gaspos_trade_balances').select('id,document_no,document_type,status,invoice_date,created_at,document_total,paid_total').eq('document_type','SALE').eq('status','APPROVED').order('id'));
- if(result.error)throw Error(result.error.message);
- const list=invoiceReceivables(result.data);
- if(withLabels&&list.length){
-  const labels=new Map();
-  for(let i=0;i<list.length;i+=100){
-   const q=await api.from('gas_documents').select('id,display_no').in('id',list.slice(i,i+100).map(x=>x.id));
-   if(q.error)throw Error(q.error.message);
-   for(const row of q.data||[])labels.set(row.id,row.display_no);
-  }
-  for(const row of list)row.ref=labels.get(row.id)||row.ref;
- }
- return list;
-}
 const notes='Penjualan/pembelian berdasarkan tanggal faktur (retur sesuai tanggal kejadian); arus kas berdasarkan tanggal pembayaran/refund. HPP estimasi rata-rata tertimbang kumulatif sampai akhir bulan termasuk stok awal, BOP terpisah. Mutasi fisik mengikuti tanggal WIB. Laba rugi mengikuti nilai INV, bukan uang yang diterima. Piutang/utang yang belum lunas dan pinjaman tabung tidak menghambat closing. Pelunasan setelah closing mengikuti tanggal pencatatan kas dan tidak menambah penjualan. Periode belum selesai masih sementara.';
 
 export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,openTask,initialPeriod=''}){
@@ -36,7 +21,7 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,open
   const visible=filterPeriods(periods,year.value,month.value),totals=sumMetrics(visible),single=visible.length===1;
   if(!visible.length){host.textContent='Tidak ada periode sesuai filter.';return;}
   const pending=visible.filter(r=>r.status!=='CLOSED').length;
-  const summary='<p class="closing-subtitle">'+esc(pending?pending+' periode masih sementara; total dapat berubah.':'Semua periode pilihan sudah selesai.')+'</p><div class="app-kpis">'+[['sales','Penjualan neto'],['bop','Total BOP'],['profit','Estimasi laba bersih'],['cash_net','Arus kas bersih']].map(([k,l])=>'<div class="app-kpi"><small>'+esc(l)+'</small><strong>'+esc(money(totals[k]))+'</strong></div>').join('')+'</div>';
+  const summary='<p class="closing-subtitle">'+esc(pending?pending+' periode masih sementara; total dapat berubah.':'Semua periode pilihan sudah selesai.')+'</p><div class="app-kpis financial-kpis closing-overview-kpis">'+[['sales','Penjualan neto'],['bop','Total BOP'],['profit','Estimasi laba bersih'],['cash_net','Arus kas bersih']].map(([k,l])=>'<div class="app-kpi'+(k==='profit'?' financial-kpi-profit':'')+'" data-tone="'+(totals[k]==null?'muted':k==='profit'&&Number(totals[k])<0?'negative':'normal')+'"><small>'+esc(l)+'</small><strong>'+esc(money(totals[k]))+'</strong></div>').join('')+'</div>';
   const columns=['Bulan','Status',...metrics.map(([,label])=>label)];
   const table='<div class="product-table-wrap"><table class="product-table closing-table report-table" data-no-history-filters><thead><tr>'+columns.map(l=>'<th>'+esc(l)+'</th>').join('')+'</tr></thead><tbody>'+visible.map(r=>'<tr><td><button type="button" class="trade-view" data-closing-select="'+esc(r.period_start)+'">'+esc(monthLabel(r.period_start))+'</button></td><td><span class="closing-badge '+(r.status==='CLOSED'?'done':r.status==='CURRENT'?'current':'pending')+'">'+esc(closingStatus(r))+'</span></td>'+metrics.map(([k])=>'<td>'+esc(money(r.summary?.[k]))+'</td>').join('')+'</tr>').join('')+'<tr><th>Total</th><td>—</td>'+metrics.map(([k])=>'<th>'+esc(money(totals[k]))+'</th>').join('')+'</tr></tbody></table></div>';
   const detail=visible.map(row=>{
@@ -47,7 +32,7 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,open
    const collection=receivableError?'<p class="closing-review">Saldo penerimaan uang tidak dapat diperiksa: '+esc(receivableError)+'</p>':balances.length?'<section class="closing-collection"><h4>'+number(balances.length)+' INV belum lunas</h4><small>Tindak lanjut penerimaan uang · tidak menghambat closing. Catat hanya uang yang sudah diterima.</small><div class="closing-ref-actions">'+balances.map(x=>'<div class="closing-ref-action"><div><strong>'+esc(x.ref)+'</strong><small>Sisa: '+esc(money(x.remaining))+'</small></div>'+action('collection',row.period_start,x.id,x.ref)+'</div>').join('')+'</div></section>':'';
    const review=row.status==='REOPENED'?'<p class="closing-review">Periode dibuka untuk koreksi. Closing otomatis dilanjutkan setelah 24 jam sejak dibuka kembali dan pekerjaan selesai.</p>':!closed&&!current&&!count?'<p class="closing-work-clear">Siap ditutup otomatis oleh sistem.</p>':'';
    const stock=single&&s.stock?.length?'<h4>Saldo mutasi fisik gudang sampai akhir periode</h4><div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><thead><tr><th>Jenis tabung</th><th>Isi</th><th>Kosong</th></tr></thead><tbody>'+s.stock.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+number(x.full)+'</td><td>'+number(x.empty)+'</td></tr>').join('')+'</tbody></table></div>':'';
-   return '<article class="closing-period"><div class="trade-toolbar"><h3>'+esc(monthLabel(row.period_start))+'</h3><span class="closing-badge '+(closed?'done':current?'current':'pending')+'">'+esc(closingStatus(row))+'</span></div>'+(closed?'<p>Closing: '+esc(timeLabel(row.closed_at))+'</p>':(current?'<p>Bulan berjalan; closing dilakukan setelah akhir bulan.</p>':'')+(count?'<h4>'+number(count)+' pekerjaan belum selesai</h4><ul class="closing-issues">'+taskList+costIssue+'</ul>':'<p class="closing-work-clear">✓ Tidak ada pekerjaan tertunda yang terdeteksi.</p>'))+collection+review+(owner&&closed?'<button class="trade-secondary" type="button" data-closing-reopen="'+esc(row.period_start)+'">Buka kembali untuk koreksi</button>':'')+(single?'<div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><tbody>'+metricRows(s)+'</tbody></table></div>':'')+stock+'</article>';
+   return '<article class="closing-period"><div class="trade-toolbar"><h3>'+esc(monthLabel(row.period_start))+'</h3><span class="closing-badge '+(closed?'done':current?'current':'pending')+'">'+esc(closingStatus(row))+'</span></div>'+(closed?'<p>Closing: '+esc(timeLabel(row.closed_at))+'</p>':(current?'<p>Bulan berjalan; closing dilakukan setelah akhir bulan.</p>':'')+(count?'<h4>'+number(count)+' pekerjaan belum selesai</h4><ul class="closing-issues">'+taskList+costIssue+'</ul>':'<p class="closing-work-clear">✓ Tidak ada pekerjaan tertunda yang terdeteksi.</p>'))+collection+review+(owner&&closed?'<button class="trade-secondary" type="button" data-closing-reopen="'+esc(row.period_start)+'">Buka kembali untuk koreksi</button>':'')+(single?'<div class="product-table-wrap"><table class="product-table report-table report-breakdown" data-no-history-filters><tbody>'+metricRows(s)+'</tbody></table></div>':'')+stock+'</article>';
   }).join('');
   const historyRows=events.filter(e=>visible.some(r=>r.period_start===e.period_start));
   host.innerHTML=summary+'<div class="transaction-outputs"><button type="button" class="trade-secondary" id="closing-print">Cetak / PDF</button><button type="button" class="trade-secondary" id="closing-excel">Excel (.xlsx)</button></div><h2>Pekerjaan yang belum selesai</h2>'+detail+'<h2>Rekap laporan</h2>'+table+'<p class="app-disclaimer">'+esc(notes)+'</p>'+(owner?'<h2>Riwayat tutup / buka periode</h2><div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><thead><tr><th>Waktu</th><th>Periode</th><th>Aksi</th><th>Catatan</th></tr></thead><tbody>'+(historyRows.map(e=>'<tr><td>'+esc(timeLabel(e.created_at))+'</td><td>'+esc(monthLabel(e.period_start))+'</td><td>'+esc(e.action==='CLOSE'?'Closing':'Buka kembali')+'</td><td>'+esc(e.note||'—')+'</td></tr>').join('')||'<tr><td colspan="4">Belum ada riwayat pada pilihan ini.</td></tr>')+'</tbody></table></div>':'');
