@@ -58,3 +58,10 @@ export function invoiceReceivables(rows){
   return [{id:row.id,period,ref:row.display_no||row.document_no,remaining,total,paid}];
  });
 }
+
+// Count actionable work separately from invoice collection; an error is never a fake task.
+export function closingNoticeSummary(rows,invoices,error=''){
+ const pending=(rows||[]).map(row=>({period:row.period_start,count:Math.max(0,Number(row.pending)||0)})).filter(row=>row.count>0);
+ const work=pending.reduce((n,row)=>n+row.count,0),unpaid=(invoices||[]).length;
+ return {pending,work,unpaid,total:work+unpaid,error};
+}

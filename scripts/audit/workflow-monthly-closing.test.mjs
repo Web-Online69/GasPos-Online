@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {monthLabel,closingStatus,closingWorkCount,filterPeriods,sumMetrics,metrics,closingTask,closingPeriodBounds,matchClosingRef,invoiceReceivables} from '../../src/monthly-closing-model.js';
+import {monthLabel,closingStatus,closingWorkCount,filterPeriods,sumMetrics,metrics,closingTask,closingPeriodBounds,matchClosingRef,invoiceReceivables,closingNoticeSummary} from '../../src/monthly-closing-model.js';
 import {navigationGroups,dashboardMenuGroups} from '../../src/navigation-groups.js';
 const value=n=>Object.fromEntries(metrics.map(([k])=>[k,n]));
 const rows=[
@@ -113,7 +113,14 @@ test('Sisa INV menjadi tindak lanjut uang masuk, bukan penghambat closing',()=>{
 test('Notifikasi keuangan berdasarkan jumlah pekerjaan dan saldo INV nyata',()=>{
  const page=fs.readFileSync(new URL('../../src/monthly-closing.js',import.meta.url),'utf8');
  const main=fs.readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');
- assert.match(page,/host.hidden=!work&&!invoices.length/);
+ assert.deepEqual(closingNoticeSummary([{period_start:'2026-12-01',pending:3},{period_start:'2026-11-01',pending:0}],[{id:'INV-1'}]),{pending:[{period:'2026-12-01',count:3}],work:3,unpaid:1,total:4,error:''});
+ assert.equal(closingNoticeSummary([],[]).total,0);
+ assert.equal(closingNoticeSummary([],[],'Gagal').total,0);
+ assert.match(page,/badge.hidden=!total&&!error/);
+ assert.match(page,/shell.querySelector\('\.app-topbar'\).append\(host\)/);
+ assert.match(page,/aria-expanded="false"/);
+ assert.match(page,/link.dataset.view=financial\?'monthly_close':'work_queue'/);
+ assert.match(page,/link.onclick=\(\)=>showPanel\(false\)/);
  assert.match(page,/action\('collection',row.period_start,x.id,x.ref\)/);
  assert.match(page,/\+collection\+review/);
  assert.match(main,/doc\)openPayment\(doc.id\)/);

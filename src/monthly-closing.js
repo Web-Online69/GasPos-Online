@@ -2,7 +2,7 @@ import {downloadWorkbook,openOutput} from './transaction-output.js';
 import {promptGaspos} from './system-dialog.js';
 import './monthly-closing.css';
 import {readAll} from './history-filters.js';
-import {monthLabel,timeLabel,closingStatus,closingWorkCount,filterPeriods,metrics,sumMetrics,closingTask,invoiceReceivables} from './monthly-closing-model.js';
+import {monthLabel,timeLabel,closingStatus,closingWorkCount,filterPeriods,metrics,sumMetrics,closingTask,invoiceReceivables,closingNoticeSummary} from './monthly-closing-model.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>value==null?'Belum valid':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(value));
@@ -89,30 +89,44 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,open
 }
 
 export function installClosingNotice(shell,api,getRole){
- const host=document.createElement('aside');host.className='closing-notice';host.hidden=true;host.setAttribute('role','status');
- shell.querySelector('.app-topbar').after(host);
- let version=0,alive=true;
- const refresh=async()=>{const ticket=++version;const role=getRole();try{
-   const financial=['OWNER','KEUANGAN'].includes(role);
-   if(financial){
-    const [r,balanceResult]=await Promise.all([api.rpc('gaspos_monthly_notice'),loadReceivables(api).then(data=>({data}),error=>({error}))]);
-    if(!alive||ticket!==version||!shell.isConnected)return;
-    if(r.error)throw Error(r.error.message);
-    const pending=(r.data||[]).map(row=>({period:row.period_start,count:Number(row.pending)||0})).filter(x=>x.count>0),invoices=balanceResult.data||[];
-    const work=pending.reduce((n,x)=>n+x.count,0);
-    host.hidden=!work&&!invoices.length&&!balanceResult.error;
-    host.innerHTML=host.hidden?'':(work?'<strong>⚠ '+number(work)+' pekerjaan belum selesai: '+pending.map(x=>esc(monthLabel(x.period))).join(', ')+'</strong>':'')+(invoices.length?'<span>'+number(invoices.length)+' INV belum lunas (tindak lanjut uang masuk, bukan penghambat closing).</span>':'')+(balanceResult.error?'<span>Saldo INV belum dapat diperiksa.</span>':'')+'<button type="button" class="trade-secondary" data-view="monthly_close">Lihat rincian</button>';
-   }else{
-    const r=await api.rpc('gaspos_monthly_notice');
-    if(!alive||ticket!==version||!shell.isConnected)return;
-    if(r.error)throw Error(r.error.message);
-    const periods=(r.data||[]).filter(x=>Number(x.pending)>0);
-    host.hidden=!periods.length;
-    host.innerHTML=periods.length?'<strong>⚠ Pekerjaan belum selesai: '+periods.map(x=>esc(monthLabel(x.period_start))).join(', ')+'</strong><button type="button" class="trade-secondary" data-view="work_queue">Lihat rincian</button>':'';
-   }
-  }catch{if(alive&&ticket===version&&shell.isConnected){host.hidden=false;host.textContent='Status closing belum dapat diperiksa. Operasional tetap berjalan.';}}
+ const host=document.createElement('div');host.className='closing-notice';
+ host.innerHTML='<button type="button" class="closing-notice-bell" aria-label="Notifikasi" aria-expanded="false" aria-controls="closing-notice-panel" title="Notifikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="closing-notice-count" aria-hidden="true" hidden></span></button><section id="closing-notice-panel" class="closing-notice-panel" role="region" aria-label="Notifikasi pekerjaan" hidden><h3>Notifikasi</h3><div class="closing-notice-body" role="status"></div><button type="button" class="closing-notice-link" data-view="monthly_close" hidden>Lihat rincian <span aria-hidden="true">→</span></button></section>';
+ shell.querySelector('.app-topbar').append(host);
+ const bell=host.querySelector('.closing-notice-bell'),badge=host.querySelector('.closing-notice-count'),panel=host.querySelector('.closing-notice-panel'),body=host.querySelector('.closing-notice-body'),link=host.querySelector('.closing-notice-link');
+ let version=0,alive=true,lastRole;
+ function showPanel(open){panel.hidden=!open;bell.setAttribute('aria-expanded',String(open));}
+ bell.onclick=()=>showPanel(panel.hidden);
+ link.onclick=()=>showPanel(false);
+ const outside=e=>{if(!host.contains(e.target))showPanel(false);};
+ const escape=e=>{if(e.key==='Escape'&&!panel.hidden){showPanel(false);bell.focus();}};
+ document.addEventListener('click',outside);
+ document.addEventListener('keydown',escape);
+ function render(summary,financial){
+  const {pending,work,unpaid,total,error,loading}=summary;
+  badge.hidden=!total&&!error;
+  badge.textContent=total?(total>99?'99+':String(total)):(error?'!':'');
+  badge.classList.toggle('is-error',!total&&Boolean(error));
+  bell.setAttribute('aria-label','Notifikasi'+(total?' ('+number(total)+')':'')+(error?', pemeriksaan belum lengkap':''));
+  if(loading){body.textContent='Memuat notifikasi…';link.hidden=true;return;}
+  body.innerHTML=(work?'<div class="closing-notice-item"><strong>'+number(work)+' pekerjaan belum selesai</strong>'+pending.map(x=>'<div class="closing-notice-period"><span>'+esc(monthLabel(x.period))+'</span><span>'+number(x.count)+'</span></div>').join('')+'</div>':'')+
+   (unpaid?'<div class="closing-notice-item"><strong>'+number(unpaid)+' INV belum lunas</strong><small>Tindak lanjut uang masuk, bukan penghambat closing.</small></div>':'')+
+   (error?'<p class="closing-notice-message">'+esc(error)+'</p>':'')+
+   (!total&&!error?'<p class="closing-notice-message">Tidak ada pekerjaan tertunda.</p>':'');
+  link.dataset.view=financial?'monthly_close':'work_queue';
+  link.hidden=!total&&!error;
+ }
+ const refresh=async()=>{
+  const ticket=++version,role=getRole(),financial=['OWNER','KEUANGAN'].includes(role);
+  if(lastRole!==role){lastRole=role;showPanel(false);render({loading:true},financial);}
+  try{
+   const [r,balanceResult]=await Promise.all([api.rpc('gaspos_monthly_notice'),financial?loadReceivables(api).then(data=>({data}),error=>({error})):Promise.resolve({data:[]})]);
+   if(!alive||ticket!==version||!shell.isConnected)return;
+   if(r.error)throw Error(r.error.message);
+   render(closingNoticeSummary(r.data,balanceResult.data,balanceResult.error?'Saldo INV belum dapat diperiksa.':''),financial);
+  }catch{if(alive&&ticket===version&&shell.isConnected)render(closingNoticeSummary([],[],'Status closing belum dapat diperiksa. Operasional tetap berjalan.'),financial);}
  };
- const timer=setInterval(()=>{if(!shell.isConnected){clearInterval(timer);alive=false;return;}refresh();},60000);
+ function dispose(){alive=false;clearInterval(timer);document.removeEventListener('click',outside);document.removeEventListener('keydown',escape);host.remove();}
+ const timer=setInterval(()=>{if(!shell.isConnected){dispose();return;}refresh();},60000);
  refresh();
- return {refresh,dispose(){alive=false;clearInterval(timer);}};
+ return {refresh,dispose};
 }
