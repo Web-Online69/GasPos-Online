@@ -6,7 +6,7 @@ export function navigationGroups(menus, role) {
     ['warehouse', 'Gudang / Logistik', ['cylinder_overview', 'warehouse_receipts', 'warehouse_dispatch', 'trip_returns', 'cylinder_returns', 'gas_stock_movements']],
     ['driver', 'Sales / Sopir', ['trips']],
     ['finance', 'Keuangan', ['gas_payments', 'operational', 'gas_financial_entries']],
-    ['reports', 'Laporan', ['reports']],
+    ['reports', 'Laporan', ['reports','monthly_close']],
     ['settings', 'Pengaturan', ['gas_members', 'invoice_profile']],
   ];
   // One feature belongs to only one section. The "logistics" landing page
@@ -35,7 +35,7 @@ export function dashboardMenuGroups(menus) {
   {id:'warehouse',label:'Gudang / Logistik',icon:'▤',ids:['cylinder_overview','warehouse_receipts','warehouse_dispatch','trip_returns','cylinder_returns','gas_stock_movements','logistics']},
   {id:'driver',label:'Sales / Sopir',icon:'🚚',ids:['trips']},
   {id:'finance',label:'Keuangan',icon:'▣',ids:['gas_payments','operational','gas_financial_entries']},
-  {id:'report',label:'Laporan',icon:'▥',ids:['reports']},
+  {id:'report',label:'Laporan',icon:'▥',ids:['reports','monthly_close']},
   {id:'settings',label:'Pengaturan',icon:'⚙',ids:['gas_members','invoice_profile']}
  ];
  const used=new Set(['ringkasan']);
@@ -53,3 +53,4 @@ export function dashboardMenuGroups(menus) {
  if(extra.length)result.push({id:'other',label:'Menu Lainnya',icon:'▤',menus:extra});
  return result;
 }
+
