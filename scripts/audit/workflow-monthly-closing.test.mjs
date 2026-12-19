@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {monthLabel,closingStatus,filterPeriods,sumMetrics,metrics,closingTask,closingPeriodBounds,matchClosingRef} from '../../src/monthly-closing-model.js';
+import {monthLabel,closingStatus,closingWorkCount,filterPeriods,sumMetrics,metrics,closingTask,closingPeriodBounds,matchClosingRef,invoiceReceivables} from '../../src/monthly-closing-model.js';
 import {navigationGroups,dashboardMenuGroups} from '../../src/navigation-groups.js';
 const value=n=>Object.fromEntries(metrics.map(([k])=>[k,n]));
 const rows=[
@@ -22,8 +22,9 @@ test('Total tidak menyamarkan HPP/laba yang belum tersedia',()=>{
 });
 test('Status tidak menganggap periode yang belum final sudah selesai',()=>{
  assert.equal(closingStatus(rows[0]),'Berjalan');
- assert.equal(closingStatus(rows[1]),'Belum lengkap');
- assert.equal(closingStatus({...rows[1],checked_at:'2026-12-19'}),'Menunggu pemeriksaan otomatis');
+ assert.equal(closingStatus(rows[1]),'Siap closing otomatis');
+ assert.equal(closingStatus({...rows[1],issues:[{n:1}]}),'Belum lengkap');
+ assert.equal(closingStatus({...rows[1],checked_at:'2026-12-19'}),'Siap closing otomatis');
  assert.equal(closingStatus(rows[2]),'Selesai');
  assert.equal(closingStatus({...rows[2],status:'REOPENED'}),'Dibuka kembali');
  assert.match(monthLabel('2026-11-01'),/November 2026/);
@@ -38,7 +39,7 @@ test('Tidak ada tombol closing manual / RPC manual di UI',()=>{
  const main=fs.readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');
  const page=fs.readFileSync(new URL('../../src/monthly-closing.js',import.meta.url),'utf8');
  assert.doesNotMatch(main+page,/rpc\('gaspos_close_month'|Tutup Buku Bulan Ini|close-month-btn/);
- assert.match(page,/gaspos_confirm_month_inputs/);
+ assert.doesNotMatch(page,/gaspos_confirm_month_inputs|data-closing-confirm/);
  assert.match(page,/gaspos_reopen_month/);
  assert.match(page,/gaspos_monthly_notice/);
 });
@@ -84,5 +85,38 @@ test('Tidak menawarkan input baru yang tidak terdeteksi belum lengkap',()=>{
  assert.equal(closingTask('purchase','2026-11-01',' '),null);
  assert.doesNotMatch(page,/entryActions|action\('(?:purchase_new|sale_new|bop|payment)'/);
  assert.match(page,/unknown\?'<li>/);
- assert.match(page,/data-closing-confirm/);
+ assert.doesNotMatch(page,/data-closing-confirm/);
+});
+
+test('Pekerjaan terdeteksi terlihat juga selama bulan berjalan, sebelum rekap angka',()=>{
+ const current={...rows[0],issues:[{kind:'trip',refs:['SJ-TEST'],n:1},{kind:'invoice',refs:['FK-TEST-1','FK-TEST-2'],n:2}]};
+ assert.equal(closingWorkCount(current),3);
+ assert.equal(closingWorkCount({...current,status:'CLOSED'}),0);
+ assert.equal(closingWorkCount({...rows[1],summary:{...rows[1].summary,missing_cost:2}}),1);
+ assert.equal(closingWorkCount(rows[1]),0);
+ const page=fs.readFileSync(new URL('../../src/monthly-closing.js',import.meta.url),'utf8');
+ assert.match(page,/closing dilakukan setelah akhir bulan/);
+ assert.match(page,/\+\(count\?'<h4>'\+number\(count\)/);
+ assert.ok(page.indexOf('<h2>Pekerjaan yang belum selesai</h2>')<page.indexOf('<h2>Rekap laporan</h2>'));
+});
+
+test('Sisa INV menjadi tindak lanjut uang masuk, bukan penghambat closing',()=>{
+ const inv={id:'test-invoice',document_type:'SALE',status:'APPROVED',document_no:'INV-TEST',invoice_date:'2026-11-15',document_total:1000000,paid_total:600000};
+ const data=invoiceReceivables([inv,{...inv,id:'paid',paid_total:1000000},{...inv,id:'supplier',document_type:'PURCHASE'},{...inv,id:'draft',status:'DRAFT'}]);
+ assert.deepEqual(data,[{id:'test-invoice',period:'2026-11-01',ref:'INV-TEST',remaining:400000,total:1000000,paid:600000}]);
+ assert.equal(invoiceReceivables([{...inv,invoice_date:null,created_at:'2026-11-30T18:00:00Z'}])[0].period,'2026-12-01');
+ assert.equal(closingWorkCount({...rows[1],receivables:data}),0);
+ assert.equal(closingTask('collection','2026-11-01','test-invoice').view,'gas_payments');
+ assert.equal(invoiceReceivables([{...inv,paid_total:1000000}]).length,0);
+ assert.throws(()=>invoiceReceivables([{...inv,paid_total:null}]),/Saldo INV/);
+});
+test('Notifikasi keuangan berdasarkan jumlah pekerjaan dan saldo INV nyata',()=>{
+ const page=fs.readFileSync(new URL('../../src/monthly-closing.js',import.meta.url),'utf8');
+ const main=fs.readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');
+ assert.match(page,/host.hidden=!work&&!invoices.length/);
+ assert.match(page,/action\('collection',row.period_start,x.id,x.ref\)/);
+ assert.match(page,/\+collection\+review/);
+ assert.match(main,/doc\)openPayment\(doc.id\)/);
+ assert.match(main,/select.value=target;select.dispatchEvent/);
+ assert.match(main,/x.id===target&&x.document_type==='SALE'/);
 });

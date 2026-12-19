@@ -37,6 +37,7 @@ test('Closing tetap final tanpa pelunasan: INV masuk laba, pelunasan berikutnya 
    .replace(/select cron\.schedule\([^\n]+\);/,'');
   await db.exec(migration);
   await db.exec(read('supabase/migrations/20261219035942_allow_monthly_input_review_before_tasks_complete.sql'));
+  await db.exec(read('supabase/migrations/20261219045812_closing_without_checklist.sql'));
   await db.exec(`
    create trigger closing_guard_document before insert or update or delete on gas_documents
     for each row execute function gaspos_private.guard_monthly_document();
@@ -71,8 +72,16 @@ test('Closing tetap final tanpa pelunasan: INV masuk laba, pelunasan berikutnya 
   assert.equal(Number(before.cash_in),0);
   assert.equal(Number(await balance()),10000000);
   assert.deepEqual(await q('select * from gaspos_private.monthly_issues($1)',[month]),[]);
-  await q('select gaspos_confirm_month_inputs($1)',[month]);
+  // A real unfinished invoice blocks the past month, with no checkbox involved.
+  const draft=await one("insert into gas_documents(document_no,document_type,status,partner_id,created_by,invoice_date) values('DRAFT-TEST','SALE','DRAFT',$1,$2,$3) returning id",[customer,owner,month]);
+  assert.equal(Number(await one('select pending from gaspos_monthly_notice() where period_start=$1',[month])),1);
   await q('select gaspos_private.monthly_cron()');
+  assert.equal(await one('select count(*)::int from gas_month_closures where period_start=$1',[month]),0);
+  await q('delete from gas_documents where id=$1',[draft]);
+  assert.equal(Number(await one('select pending from gaspos_monthly_notice() where period_start=$1',[month])),0);
+  await q('select gaspos_private.monthly_cron()');
+  assert.equal(await one('select count(*)::int from gas_month_closures where period_start=$1',[current]),0);
+  assert.equal(await one('select checked_at is null from gaspos_private.monthly_review where period_start=$1',[month]),true);
   assert.equal(await one('select status from gas_month_closures where period_start=$1',[month]),'CLOSED');
   const frozen=await one('select snapshot from gaspos_private.monthly_review where period_start=$1',[month]);
   assert.deepEqual(frozen,before);
@@ -97,5 +106,12 @@ test('Closing tetap final tanpa pelunasan: INV masuk laba, pelunasan berikutnya 
   const pl=(await q('select * from gaspos_profit_loss_summary()'))[0];
   assert.equal(Number(pl.revenue),10000000);
   assert.equal(Number(pl.net_profit),2000000);
+  // A deliberate reopen is not immediately locked by the next scheduled run.
+  await q("select gaspos_reopen_month($1,'Correct source data')",[month]);
+  await q('select gaspos_private.monthly_cron()');
+  assert.equal(await one('select status from gas_month_closures where period_start=$1',[month]),'OPEN');
+  await q("update gas_month_closures set reopened_at=now()-interval '25 hours' where period_start=$1",[month]);
+  await q('select gaspos_private.monthly_cron()');
+  assert.equal(await one('select status from gas_month_closures where period_start=$1',[month]),'CLOSED');
  }finally{await db.close();}
 });

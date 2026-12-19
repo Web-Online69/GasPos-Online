@@ -1,22 +1,38 @@
 import {downloadWorkbook,openOutput} from './transaction-output.js';
-import {confirmGaspos,promptGaspos} from './system-dialog.js';
+import {promptGaspos} from './system-dialog.js';
 import './monthly-closing.css';
-import {monthLabel,timeLabel,closingStatus,filterPeriods,metrics,sumMetrics,closingTask} from './monthly-closing-model.js';
+import {readAll} from './history-filters.js';
+import {monthLabel,timeLabel,closingStatus,closingWorkCount,filterPeriods,metrics,sumMetrics,closingTask,invoiceReceivables} from './monthly-closing-model.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>value==null?'Belum valid':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(value));
 const number=value=>new Intl.NumberFormat('id-ID').format(Number(value||0));
+async function loadReceivables(api,withLabels=false){
+ const result=await readAll(api.from('gaspos_trade_balances').select('id,document_no,document_type,status,invoice_date,created_at,document_total,paid_total').eq('document_type','SALE').eq('status','APPROVED').order('id'));
+ if(result.error)throw Error(result.error.message);
+ const list=invoiceReceivables(result.data);
+ if(withLabels&&list.length){
+  const labels=new Map();
+  for(let i=0;i<list.length;i+=100){
+   const q=await api.from('gas_documents').select('id,display_no').in('id',list.slice(i,i+100).map(x=>x.id));
+   if(q.error)throw Error(q.error.message);
+   for(const row of q.data||[])labels.set(row.id,row.display_no);
+  }
+  for(const row of list)row.ref=labels.get(row.id)||row.ref;
+ }
+ return list;
+}
 const notes='Penjualan/pembelian berdasarkan tanggal faktur (retur sesuai tanggal kejadian); arus kas berdasarkan tanggal pembayaran/refund. HPP estimasi rata-rata tertimbang kumulatif sampai akhir bulan termasuk stok awal, BOP terpisah. Mutasi fisik mengikuti tanggal WIB. Laba rugi mengikuti nilai INV, bukan uang yang diterima. Piutang/utang yang belum lunas dan pinjaman tabung tidak menghambat closing. Pelunasan setelah closing mengikuti tanggal pencatatan kas dan tidak menambah penjualan. Periode belum selesai masih sementara.';
 
 export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,openTask,initialPeriod=''}){
  root.innerHTML='<div class="app-heading"><p>LAPORAN</p><h1>Laporan Closing Bulanan</h1><span>Periode diperiksa otomatis setiap menit berdasarkan WIB. Pekerjaan bulan baru tetap berjalan.</span></div><section class="app-data-panel closing-panel"><div class="trade-toolbar"><h2>Rekap periode</h2><button type="button" class="trade-secondary" id="closing-refresh">Muat ulang</button></div><form class="closing-filters"><label>Tahun<select id="closing-year" data-native-select="true"></select></label><label>Bulan<select id="closing-month" data-native-select="true"></select></label></form><p id="closing-status" role="status">Memuat laporan…</p><div id="closing-result"></div></section>';
  back();
  const year=root.querySelector('#closing-year'),month=root.querySelector('#closing-month'),status=root.querySelector('#closing-status'),host=root.querySelector('#closing-result'),refresh=root.querySelector('#closing-refresh');
- let periods=[],events=[],busy=false,first=true,actions=[];
+ let periods=[],events=[],receivables=[],receivableError='',busy=false,first=true,actions=[];
  const metricRows=s=>metrics.map(([k,label])=>'<tr><th>'+esc(label)+'</th><td>'+esc(money(s?.[k]))+'</td></tr>').join('');
  function render(){
   actions=[];
-  const action=(kind,period,ref='')=>{const task=closingTask(kind,period,ref);if(!task)return '';const index=actions.push(task)-1;return '<button class="trade-secondary closing-action" type="button" data-closing-task="'+index+'">'+esc(task.label)+'</button>';};
+  const action=(kind,period,ref='',caption='')=>{const task=closingTask(kind,period,ref);if(!task)return '';if(caption)task.caption=caption;const index=actions.push(task)-1;return '<button class="trade-secondary closing-action" type="button" data-closing-task="'+index+'">'+esc(task.label)+'</button>';};
   const visible=filterPeriods(periods,year.value,month.value),totals=sumMetrics(visible),single=visible.length===1;
   if(!visible.length){host.textContent='Tidak ada periode sesuai filter.';return;}
   const pending=visible.filter(r=>r.status!=='CLOSED').length;
@@ -24,16 +40,17 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,open
   const columns=['Bulan','Status',...metrics.map(([,label])=>label)];
   const table='<div class="product-table-wrap"><table class="product-table closing-table report-table" data-no-history-filters><thead><tr>'+columns.map(l=>'<th>'+esc(l)+'</th>').join('')+'</tr></thead><tbody>'+visible.map(r=>'<tr><td><button type="button" class="trade-view" data-closing-select="'+esc(r.period_start)+'">'+esc(monthLabel(r.period_start))+'</button></td><td><span class="closing-badge '+(r.status==='CLOSED'?'done':r.status==='CURRENT'?'current':'pending')+'">'+esc(closingStatus(r))+'</span></td>'+metrics.map(([k])=>'<td>'+esc(money(r.summary?.[k]))+'</td>').join('')+'</tr>').join('')+'<tr><th>Total</th><td>—</td>'+metrics.map(([k])=>'<th>'+esc(money(totals[k]))+'</th>').join('')+'</tr></tbody></table></div>';
   const detail=visible.map(row=>{
-   const issues=row.issues||[],s=row.summary||{},closed=row.status==='CLOSED',current=row.status==='CURRENT',unknown=Number(s.missing_cost)>0;
+   const issues=row.issues||[],s=row.summary||{},closed=row.status==='CLOSED',current=row.status==='CURRENT',unknown=Number(s.missing_cost)>0,count=closingWorkCount(row);
    const taskList=issues.map(i=>'<li><div><strong>'+esc(i.label)+' ('+number(i.n)+')</strong><small>'+esc(i.responsible)+'</small>'+(owner&&i.refs?.length?'<div class="closing-ref-actions">'+i.refs.map(ref=>'<div class="closing-ref-action"><span>'+esc(ref)+'</span>'+action(i.kind,row.period_start,ref)+'</div>').join('')+'</div>':'')+'</div></li>').join('');
    const costIssue=unknown?'<li><div><strong>Dasar HPP belum lengkap</strong><small>Periksa nilai stok awal dan harga beli.</small></div>'+(owner?action('hpp',row.period_start):'<button type="button" class="trade-secondary" data-view="profit_loss">Lihat estimasi HPP</button>')+'</li>':'';
-   const canCheck=owner&&!closed&&!current&&!row.checked_at;
-   const review=!closed&&!current?'<div class="closing-review"><p>'+(row.checked_at?'Kelengkapan input sudah dikonfirmasi '+esc(timeLabel(row.checked_at))+'. Sistem menyelesaikan closing jika seluruh pemeriksaan lolos.':'Owner perlu memastikan bukti transaksi dan BOP yang belum pernah tercatat. Sistem tidak dapat mendeteksi bukti yang belum masuk sama sekali.')+'</p>'+(canCheck?'<label class="closing-check"><input type="checkbox" data-closing-confirm="'+esc(row.period_start)+'"> Saya sudah memastikan seluruh bukti transaksi, BOP dan uang yang benar-benar diterima/dibayar sudah dicatat. Tagihan yang belum lunas tidak perlu dipaksakan lunas.</label>':'')+'</div>':'';
+   const balances=receivables.filter(x=>x.period===row.period_start);
+   const collection=receivableError?'<p class="closing-review">Saldo penerimaan uang tidak dapat diperiksa: '+esc(receivableError)+'</p>':balances.length?'<section class="closing-collection"><h4>'+number(balances.length)+' INV belum lunas</h4><small>Tindak lanjut penerimaan uang · tidak menghambat closing. Catat hanya uang yang sudah diterima.</small><div class="closing-ref-actions">'+balances.map(x=>'<div class="closing-ref-action"><div><strong>'+esc(x.ref)+'</strong><small>Sisa: '+esc(money(x.remaining))+'</small></div>'+action('collection',row.period_start,x.id,x.ref)+'</div>').join('')+'</div></section>':'';
+   const review=row.status==='REOPENED'?'<p class="closing-review">Periode dibuka untuk koreksi. Closing otomatis dilanjutkan setelah 24 jam sejak dibuka kembali dan pekerjaan selesai.</p>':!closed&&!current&&!count?'<p class="closing-work-clear">Siap ditutup otomatis oleh sistem.</p>':'';
    const stock=single&&s.stock?.length?'<h4>Saldo mutasi fisik gudang sampai akhir periode</h4><div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><thead><tr><th>Jenis tabung</th><th>Isi</th><th>Kosong</th></tr></thead><tbody>'+s.stock.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+number(x.full)+'</td><td>'+number(x.empty)+'</td></tr>').join('')+'</tbody></table></div>':'';
-   return '<article class="closing-period"><div class="trade-toolbar"><h3>'+esc(monthLabel(row.period_start))+'</h3><span class="closing-badge '+(closed?'done':current?'current':'pending')+'">'+esc(closingStatus(row))+'</span></div>'+(closed?'<p>Closing: '+esc(timeLabel(row.closed_at))+'</p>':current?'<p>Bulan berjalan; belum bisa ditutup.</p>':(!issues.length&&!unknown?'<p>Pemeriksaan transaksi: tidak ada pekerjaan tertunda yang terdeteksi.</p>':'<ul class="closing-issues">'+taskList+costIssue+'</ul>'))+review+(owner&&closed?'<button class="trade-secondary" type="button" data-closing-reopen="'+esc(row.period_start)+'">Buka kembali untuk koreksi</button>':'')+(single?'<div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><tbody>'+metricRows(s)+'</tbody></table></div>':'')+stock+'</article>';
+   return '<article class="closing-period"><div class="trade-toolbar"><h3>'+esc(monthLabel(row.period_start))+'</h3><span class="closing-badge '+(closed?'done':current?'current':'pending')+'">'+esc(closingStatus(row))+'</span></div>'+(closed?'<p>Closing: '+esc(timeLabel(row.closed_at))+'</p>':(current?'<p>Bulan berjalan; closing dilakukan setelah akhir bulan.</p>':'')+(count?'<h4>'+number(count)+' pekerjaan belum selesai</h4><ul class="closing-issues">'+taskList+costIssue+'</ul>':'<p class="closing-work-clear">✓ Tidak ada pekerjaan tertunda yang terdeteksi.</p>'))+collection+review+(owner&&closed?'<button class="trade-secondary" type="button" data-closing-reopen="'+esc(row.period_start)+'">Buka kembali untuk koreksi</button>':'')+(single?'<div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><tbody>'+metricRows(s)+'</tbody></table></div>':'')+stock+'</article>';
   }).join('');
   const historyRows=events.filter(e=>visible.some(r=>r.period_start===e.period_start));
-  host.innerHTML=summary+'<div class="transaction-outputs"><button type="button" class="trade-secondary" id="closing-print">Cetak / PDF</button><button type="button" class="trade-secondary" id="closing-excel">Excel (.xlsx)</button></div>'+table+'<p class="app-disclaimer">'+esc(notes)+'</p><h2>Rincian status &amp; kelengkapan</h2>'+detail+(owner?'<h2>Riwayat tutup / buka periode</h2><div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><thead><tr><th>Waktu</th><th>Periode</th><th>Aksi</th><th>Catatan</th></tr></thead><tbody>'+(historyRows.map(e=>'<tr><td>'+esc(timeLabel(e.created_at))+'</td><td>'+esc(monthLabel(e.period_start))+'</td><td>'+esc(e.action==='CLOSE'?'Closing':'Buka kembali')+'</td><td>'+esc(e.note||'—')+'</td></tr>').join('')||'<tr><td colspan="4">Belum ada riwayat pada pilihan ini.</td></tr>')+'</tbody></table></div>':'');
+  host.innerHTML=summary+'<div class="transaction-outputs"><button type="button" class="trade-secondary" id="closing-print">Cetak / PDF</button><button type="button" class="trade-secondary" id="closing-excel">Excel (.xlsx)</button></div><h2>Pekerjaan yang belum selesai</h2>'+detail+'<h2>Rekap laporan</h2>'+table+'<p class="app-disclaimer">'+esc(notes)+'</p>'+(owner?'<h2>Riwayat tutup / buka periode</h2><div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><thead><tr><th>Waktu</th><th>Periode</th><th>Aksi</th><th>Catatan</th></tr></thead><tbody>'+(historyRows.map(e=>'<tr><td>'+esc(timeLabel(e.created_at))+'</td><td>'+esc(monthLabel(e.period_start))+'</td><td>'+esc(e.action==='CLOSE'?'Closing':'Buka kembali')+'</td><td>'+esc(e.note||'—')+'</td></tr>').join('')||'<tr><td colspan="4">Belum ada riwayat pada pilihan ini.</td></tr>')+'</tbody></table></div>':'');
   const output=()=>({title:'Laporan Closing '+(year.value||'Semua Tahun')+(month.value?' - '+month.value:' - Semua Bulan'),headers:columns,rows:[...visible.map(r=>[monthLabel(r.period_start),closingStatus(r),...metrics.map(([k])=>r.summary?.[k]==null?'Belum valid':Number(r.summary[k]))]),['Total','—',...metrics.map(([k])=>totals[k]==null?'Belum valid':totals[k])]],context:[notes,pending?pending+' periode masih sementara.':'Semua periode pilihan selesai.']});
   host.querySelector('#closing-print').onclick=()=>openOutput(output());
   host.querySelector('#closing-excel').onclick=()=>downloadWorkbook(output());
@@ -41,7 +58,8 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,open
  async function load(){
   if(busy||!host.isConnected)return;busy=true;refresh.disabled=true;status.textContent='Memuat laporan…';
   try{
-   const result=await api.rpc('gaspos_monthly_report');
+   const [result,receivableResult]=await Promise.all([api.rpc('gaspos_monthly_report'),loadReceivables(api,true).then(data=>({data}),error=>({error}))]);
+   receivables=receivableResult.data||[];receivableError=receivableResult.error?.message||'';
    if(result.error)throw Error(result.error.message);
    if(!host.isConnected)return;
    periods=result.data||[];
@@ -63,15 +81,9 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,open
   const button=e.target.closest('[data-closing-task]');if(button){const task=actions[Number(button.dataset.closingTask)];if(!task||!openTask)return;button.disabled=true;try{await openTask(task);}catch(error){if(status.isConnected)status.textContent='Form gagal dibuka: '+error.message;}finally{button.disabled=false;}return;}
   const select=e.target.closest('[data-closing-select]');if(select){const m=select.dataset.closingSelect;year.value=m.slice(0,4);month.value=m.slice(5,7);render();return;}
   const reopen=e.target.closest('[data-closing-reopen]');if(!reopen||!owner)return;
-  const reason=await promptGaspos('Alasan membuka kembali '+monthLabel(reopen.dataset.closingReopen)+' (wajib):','');
+  const reason=await promptGaspos('Alasan membuka kembali '+monthLabel(reopen.dataset.closingReopen)+' untuk koreksi 24 jam (wajib):','');
   if(!reason?.trim())return;
   reopen.disabled=true;const r=await api.rpc('gaspos_reopen_month',{p_month:reopen.dataset.closingReopen,p_note:reason.trim()});if(r.error){status.textContent=r.error.message;reopen.disabled=false;}else await load();
- };
- host.onchange=async e=>{
-  const check=e.target.closest('[data-closing-confirm]');if(!check?.checked||!owner)return;
-  if(!await confirmGaspos('Konfirmasi seluruh bukti transaksi dan BOP '+monthLabel(check.dataset.closingConfirm)+' sudah lengkap? Sistem akan menutup periode otomatis setelah seluruh pekerjaan wajib selesai.')){check.checked=false;return;}
-  check.disabled=true;
-  const r=await api.rpc('gaspos_confirm_month_inputs',{p_month:check.dataset.closingConfirm});if(r.error){status.textContent=r.error.message;check.checked=false;check.disabled=false;}else await load();
  };
  await load();
 }
@@ -81,12 +93,23 @@ export function installClosingNotice(shell,api,getRole){
  shell.querySelector('.app-topbar').after(host);
  let version=0,alive=true;
  const refresh=async()=>{const ticket=++version;const role=getRole();try{
-   const r=await api.rpc('gaspos_monthly_notice');
-   if(!alive||ticket!==version||!shell.isConnected)return;
-   if(r.error)throw Error(r.error.message);
-   const periods=(r.data||[]).filter(x=>Number(x.pending)>0);
-   host.hidden=!periods.length;
-   host.innerHTML=periods.length?'<strong>⚠ Closing belum lengkap: '+periods.map(x=>esc(monthLabel(x.period_start))).join(', ')+'</strong><span>Input dan pekerjaan bulan berjalan tetap dapat dilakukan.</span><button type="button" class="trade-secondary" data-view="'+(['OWNER','KEUANGAN'].includes(role)?'monthly_close':'work_queue')+'">Lihat rincian</button>':'';
+   const financial=['OWNER','KEUANGAN'].includes(role);
+   if(financial){
+    const [r,balanceResult]=await Promise.all([api.rpc('gaspos_monthly_notice'),loadReceivables(api).then(data=>({data}),error=>({error}))]);
+    if(!alive||ticket!==version||!shell.isConnected)return;
+    if(r.error)throw Error(r.error.message);
+    const pending=(r.data||[]).map(row=>({period:row.period_start,count:Number(row.pending)||0})).filter(x=>x.count>0),invoices=balanceResult.data||[];
+    const work=pending.reduce((n,x)=>n+x.count,0);
+    host.hidden=!work&&!invoices.length&&!balanceResult.error;
+    host.innerHTML=host.hidden?'':(work?'<strong>⚠ '+number(work)+' pekerjaan belum selesai: '+pending.map(x=>esc(monthLabel(x.period))).join(', ')+'</strong>':'')+(invoices.length?'<span>'+number(invoices.length)+' INV belum lunas (tindak lanjut uang masuk, bukan penghambat closing).</span>':'')+(balanceResult.error?'<span>Saldo INV belum dapat diperiksa.</span>':'')+'<button type="button" class="trade-secondary" data-view="monthly_close">Lihat rincian</button>';
+   }else{
+    const r=await api.rpc('gaspos_monthly_notice');
+    if(!alive||ticket!==version||!shell.isConnected)return;
+    if(r.error)throw Error(r.error.message);
+    const periods=(r.data||[]).filter(x=>Number(x.pending)>0);
+    host.hidden=!periods.length;
+    host.innerHTML=periods.length?'<strong>⚠ Pekerjaan belum selesai: '+periods.map(x=>esc(monthLabel(x.period_start))).join(', ')+'</strong><button type="button" class="trade-secondary" data-view="work_queue">Lihat rincian</button>':'';
+   }
   }catch{if(alive&&ticket===version&&shell.isConnected){host.hidden=false;host.textContent='Status closing belum dapat diperiksa. Operasional tetap berjalan.';}}
  };
  const timer=setInterval(()=>{if(!shell.isConnected){clearInterval(timer);alive=false;return;}refresh();},60000);

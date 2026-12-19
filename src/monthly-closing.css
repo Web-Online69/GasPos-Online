@@ -8,3 +8,7 @@
 
 .closing-issues li>div:first-child{flex:1;min-width:0}.closing-ref-actions{display:grid;gap:6px;margin-top:8px}.closing-ref-action{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border:1px solid #a8abb44d;border-radius:6px}.closing-ref-action span{overflow-wrap:anywhere;font-weight:600}.closing-context{margin:8px 0;padding:10px 12px;border:1px solid #a8abb44d;border-radius:8px;font-size:13px}.closing-context button{margin-top:6px}
 @media(max-width:480px){.closing-ref-action{align-items:stretch}.closing-ref-action button{margin-left:auto}}
+
+.closing-work-clear{font-weight:600;color:inherit}.closing-period .closing-badge{white-space:normal}
+
+.closing-collection{margin:12px 0;padding:10px;border:1px solid #a8abb44d;border-radius:8px}.closing-collection h4{margin:0 0 5px}.closing-collection small{display:block}.closing-ref-action>div{min-width:0}
