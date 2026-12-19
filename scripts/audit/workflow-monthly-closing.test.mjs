@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {monthLabel,closingStatus,filterPeriods,sumMetrics,metrics} from '../../src/monthly-closing-model.js';
+import {monthLabel,closingStatus,filterPeriods,sumMetrics,metrics,closingTask,closingPeriodBounds,matchClosingRef} from '../../src/monthly-closing-model.js';
 import {navigationGroups,dashboardMenuGroups} from '../../src/navigation-groups.js';
 const value=n=>Object.fromEntries(metrics.map(([k])=>[k,n]));
 const rows=[
@@ -41,4 +41,39 @@ test('Tidak ada tombol closing manual / RPC manual di UI',()=>{
  assert.match(page,/gaspos_confirm_month_inputs/);
  assert.match(page,/gaspos_reopen_month/);
  assert.match(page,/gaspos_monthly_notice/);
+});
+
+test('Tombol pengisian mengarah ke formulir yang diizinkan dan referensi tertentu',()=>{
+ const refs=['FK-123','FK-124'];
+ assert.deepEqual(refs.map(ref=>closingTask('invoice','2026-11-01',ref).ref),refs);
+ assert.equal(closingTask('purchase','2026-11-01','PB-1').view,'warehouse_receipts');
+ assert.equal(closingTask('bop','2026-11-01').view,'operational');
+ assert.equal(closingTask('returns','2026-11-01','TB-1').view,'cylinder_returns');
+ assert.equal(closingTask('constructor','2026-11-01'),null);
+ assert.equal(closingTask('bop','2026-11-12'),null);
+});
+test('Tanggal input manual sesuai bulan laporan, termasuk Februari kabisat',()=>{
+ assert.deepEqual(closingPeriodBounds('2026-11-01'),{min:'2026-11-01',max:'2026-11-30'});
+ assert.deepEqual(closingPeriodBounds('2024-02-01'),{min:'2024-02-01',max:'2024-02-29'});
+ assert.equal(closingPeriodBounds('2026-13-01'),null);
+});
+test('Referensi harus cocok unik dan tidak boleh memilih dokumen yang mirip',()=>{
+ const list=[{id:'a',display_no:'FK-1'},{id:'b',display_no:'FK-10'}];
+ assert.equal(matchClosingRef(list,'FK-1').id,'a');
+ assert.equal(matchClosingRef(list,'FK'),null);
+ assert.equal(matchClosingRef([...list,{id:'c',display_no:'FK-1'}],'FK-1'),null);
+});
+test('Closing membuka form per referensi dan mempertahankan periode ketika kembali',()=>{
+ const main=fs.readFileSync(new URL('../../src/main.js',import.meta.url),'utf8');
+ const page=fs.readFileSync(new URL('../../src/monthly-closing.js',import.meta.url),'utf8');
+ const returns=fs.readFileSync(new URL('../../src/cylinder-returns.js',import.meta.url),'utf8');
+ assert.match(page,/i\.refs\.map\(ref=>/);
+ assert.match(page,/await openTask\(task\)/);
+ assert.match(main,/\.eq\(key,ref\)\.limit\(2\)/);
+ assert.match(main,/navigate\('monthly_close',\{period:ctx\.period,returnToClosing:true\}\)/);
+ assert.match(main,/lines\.filter\(x=>x\.document_id===task\.recordId\)/);
+ assert.match(main,/b\.getAttribute\(attr\)===task\.stopId/);
+ assert.match(main,/prepareClosingDate\(form\.querySelector\('#expense-date'\),task\.period\)/);
+ assert.match(returns,/x\.dataset\.cylinderReceive===task\.recordId/);
+ assert.match(returns,/confirmGaspos\('Terima '\+formatNumberId\(record\.quantity\)/);
 });

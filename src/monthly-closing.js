@@ -1,20 +1,22 @@
 import {downloadWorkbook,openOutput} from './transaction-output.js';
 import {confirmGaspos,promptGaspos} from './system-dialog.js';
 import './monthly-closing.css';
-import {monthLabel,timeLabel,closingStatus,filterPeriods,metrics,sumMetrics} from './monthly-closing-model.js';
+import {monthLabel,timeLabel,closingStatus,filterPeriods,metrics,sumMetrics,closingTask} from './monthly-closing-model.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>value==null?'Belum valid':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(value));
 const number=value=>new Intl.NumberFormat('id-ID').format(Number(value||0));
 const notes='Penjualan/pembelian berdasarkan tanggal faktur (retur sesuai tanggal kejadian); arus kas berdasarkan tanggal pembayaran/refund. HPP estimasi rata-rata tertimbang kumulatif sampai akhir bulan termasuk stok awal, BOP terpisah. Mutasi fisik mengikuti tanggal WIB. Piutang/utang yang belum lunas dan pinjaman tabung tidak menghambat closing. Periode belum selesai masih sementara.';
 
-export async function showMonthlyClosing(root,api,{owner,back,refreshNotice}){
+export async function showMonthlyClosing(root,api,{owner,back,refreshNotice,openTask,initialPeriod=''}){
  root.innerHTML='<div class="app-heading"><p>LAPORAN</p><h1>Laporan Closing Bulanan</h1><span>Periode diperiksa otomatis setiap menit berdasarkan WIB. Pekerjaan bulan baru tetap berjalan.</span></div><section class="app-data-panel closing-panel"><div class="trade-toolbar"><h2>Rekap periode</h2><button type="button" class="trade-secondary" id="closing-refresh">Muat ulang</button></div><form class="closing-filters"><label>Tahun<select id="closing-year" data-native-select="true"></select></label><label>Bulan<select id="closing-month" data-native-select="true"></select></label></form><p id="closing-status" role="status">Memuat laporan…</p><div id="closing-result"></div></section>';
  back();
  const year=root.querySelector('#closing-year'),month=root.querySelector('#closing-month'),status=root.querySelector('#closing-status'),host=root.querySelector('#closing-result'),refresh=root.querySelector('#closing-refresh');
- let periods=[],events=[],busy=false,first=true;
+ let periods=[],events=[],busy=false,first=true,actions=[];
  const metricRows=s=>metrics.map(([k,label])=>'<tr><th>'+esc(label)+'</th><td>'+esc(money(s?.[k]))+'</td></tr>').join('');
  function render(){
+  actions=[];
+  const action=(kind,period,ref='')=>{const task=closingTask(kind,period,ref);if(!task)return '';const index=actions.push(task)-1;return '<button class="trade-secondary closing-action" type="button" data-closing-task="'+index+'">'+esc(task.label)+'</button>';};
   const visible=filterPeriods(periods,year.value,month.value),totals=sumMetrics(visible),single=visible.length===1;
   if(!visible.length){host.textContent='Tidak ada periode sesuai filter.';return;}
   const pending=visible.filter(r=>r.status!=='CLOSED').length;
@@ -23,10 +25,11 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice}){
   const table='<div class="product-table-wrap"><table class="product-table closing-table report-table" data-no-history-filters><thead><tr>'+columns.map(l=>'<th>'+esc(l)+'</th>').join('')+'</tr></thead><tbody>'+visible.map(r=>'<tr><td><button type="button" class="trade-view" data-closing-select="'+esc(r.period_start)+'">'+esc(monthLabel(r.period_start))+'</button></td><td><span class="closing-badge '+(r.status==='CLOSED'?'done':r.status==='CURRENT'?'current':'pending')+'">'+esc(closingStatus(r))+'</span></td>'+metrics.map(([k])=>'<td>'+esc(money(r.summary?.[k]))+'</td>').join('')+'</tr>').join('')+'<tr><th>Total</th><td>—</td>'+metrics.map(([k])=>'<th>'+esc(money(totals[k]))+'</th>').join('')+'</tr></tbody></table></div>';
   const detail=visible.map(row=>{
    const issues=row.issues||[],s=row.summary||{},closed=row.status==='CLOSED',current=row.status==='CURRENT',unknown=Number(s.missing_cost)>0;
-   const taskList=issues.map(i=>'<li><div><strong>'+esc(i.label)+' ('+number(i.n)+')</strong><small>'+esc(i.responsible)+'</small>'+(owner&&i.refs?.length?'<span class="closing-refs">'+i.refs.map(esc).join(', ')+'</span>':'')+'</div>'+(owner?'<button class="trade-secondary" type="button" data-view="'+esc(i.view)+'">Buka menu</button>':'')+'</li>').join('');
-   const costIssue=unknown?'<li><div><strong>Dasar HPP belum lengkap</strong><small>Periksa nilai stok awal dan harga beli.</small></div><button type="button" class="trade-secondary" data-view="'+(owner?'gas_financial_entries':'profit_loss')+'">Lihat data</button></li>':'';
+   const taskList=issues.map(i=>'<li><div><strong>'+esc(i.label)+' ('+number(i.n)+')</strong><small>'+esc(i.responsible)+'</small>'+(owner&&i.refs?.length?'<div class="closing-ref-actions">'+i.refs.map(ref=>'<div class="closing-ref-action"><span>'+esc(ref)+'</span>'+action(i.kind,row.period_start,ref)+'</div>').join('')+'</div>':'')+'</div></li>').join('');
+   const costIssue=unknown?'<li><div><strong>Dasar HPP belum lengkap</strong><small>Periksa nilai stok awal dan harga beli.</small></div>'+(owner?action('hpp',row.period_start):'<button type="button" class="trade-secondary" data-view="profit_loss">Lihat estimasi HPP</button>')+'</li>':'';
    const canCheck=owner&&!closed&&!current&&!row.checked_at;
-   const review=!closed&&!current?'<div class="closing-review"><p>'+(row.checked_at?'Kelengkapan input sudah dikonfirmasi '+esc(timeLabel(row.checked_at))+'. Sistem menyelesaikan closing jika seluruh pemeriksaan lolos.':'Konfirmasi input masih diperlukan (termasuk BOP dan bukti transaksi yang mungkin belum dicatat).')+'</p>'+(canCheck?'<label class="closing-check"><input type="checkbox" data-closing-confirm="'+esc(row.period_start)+'"> Saya sudah memastikan seluruh bukti transaksi, BOP dan data kas sudah dicatat. Pekerjaan yang belum selesai tetap dipantau sistem.</label>':'')+'</div>':'';
+   const entryActions=!closed&&!current?'<div class="closing-entry-actions"><strong>Data yang belum dicatat?</strong><small>Gunakan formulir berikut hanya jika ada bukti transaksi yang belum masuk.</small><div class="closing-entry-buttons">'+action('bop',row.period_start)+(owner?action('purchase_new',row.period_start)+action('sale_new',row.period_start):'')+action('payment',row.period_start)+'</div><small>Form penerimaan atau pembayaran mencatat kejadian sesuai aturan tanggal transaksi yang berlaku.</small></div>':'';
+   const review=!closed&&!current?'<div class="closing-review"><p>'+(row.checked_at?'Kelengkapan input sudah dikonfirmasi '+esc(timeLabel(row.checked_at))+'. Sistem menyelesaikan closing jika seluruh pemeriksaan lolos.':'Konfirmasi input masih diperlukan (termasuk BOP dan bukti transaksi yang mungkin belum dicatat).')+'</p>'+entryActions+(canCheck?'<label class="closing-check"><input type="checkbox" data-closing-confirm="'+esc(row.period_start)+'"> Saya sudah memastikan seluruh bukti transaksi, BOP dan data kas sudah dicatat. Pekerjaan yang belum selesai tetap dipantau sistem.</label>':'')+'</div>':'';
    const stock=single&&s.stock?.length?'<h4>Saldo mutasi fisik gudang sampai akhir periode</h4><div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><thead><tr><th>Jenis tabung</th><th>Isi</th><th>Kosong</th></tr></thead><tbody>'+s.stock.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+number(x.full)+'</td><td>'+number(x.empty)+'</td></tr>').join('')+'</tbody></table></div>':'';
    return '<article class="closing-period"><div class="trade-toolbar"><h3>'+esc(monthLabel(row.period_start))+'</h3><span class="closing-badge '+(closed?'done':current?'current':'pending')+'">'+esc(closingStatus(row))+'</span></div>'+(closed?'<p>Closing: '+esc(timeLabel(row.closed_at))+'</p>':current?'<p>Bulan berjalan; belum bisa ditutup.</p>':(!issues.length&&!unknown?'<p>Pemeriksaan transaksi: tidak ada pekerjaan tertunda yang terdeteksi.</p>':'<ul class="closing-issues">'+taskList+costIssue+'</ul>'))+review+(owner&&closed?'<button class="trade-secondary" type="button" data-closing-reopen="'+esc(row.period_start)+'">Buka kembali untuk koreksi</button>':'')+(single?'<div class="product-table-wrap"><table class="product-table report-table" data-no-history-filters><tbody>'+metricRows(s)+'</tbody></table></div>':'')+stock+'</article>';
   }).join('');
@@ -46,9 +49,9 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice}){
    const oldYear=year.value,oldMonth=month.value;
    const years=[...new Set(periods.map(r=>r.period_start.slice(0,4)))];
    year.innerHTML='<option value="">Semua tahun</option>'+years.map(v=>'<option>'+esc(v)+'</option>').join('');
-   year.value=first?(years[0]||''):oldYear;
+   year.value=first?(years.includes(initialPeriod.slice(0,4))?initialPeriod.slice(0,4):years[0]||''):oldYear;
    month.innerHTML='<option value="">Semua bulan</option>'+Array.from({length:12},(_,i)=>{const v=String(i+1).padStart(2,'0');return '<option value="'+v+'">'+esc(new Date(Date.UTC(2026,i,1)).toLocaleDateString('id-ID',{month:'long',timeZone:'UTC'}))+'</option>';}).join('');
-   month.value=first?'':oldMonth;first=false;
+   month.value=first?(initialPeriod.slice(5,7)||''):oldMonth;first=false;
    if(owner){const result=await api.from('gas_month_closure_events').select('period_start,action,note,created_at').order('created_at',{ascending:false}).limit(200);if(result.error){status.textContent='Riwayat audit belum tersedia: '+result.error.message;events=[];}else{events=result.data||[];status.textContent='Laporan diperbarui.';}}
    else status.textContent='Laporan diperbarui.';
    if(host.isConnected)render();
@@ -58,6 +61,7 @@ export async function showMonthlyClosing(root,api,{owner,back,refreshNotice}){
  }
  root.querySelector(".closing-filters").onsubmit=e=>e.preventDefault();year.onchange=month.onchange=render;refresh.onclick=load;
  host.onclick=async e=>{
+  const button=e.target.closest('[data-closing-task]');if(button){const task=actions[Number(button.dataset.closingTask)];if(!task||!openTask)return;button.disabled=true;try{await openTask(task);}catch(error){if(status.isConnected)status.textContent='Form gagal dibuka: '+error.message;}finally{button.disabled=false;}return;}
   const select=e.target.closest('[data-closing-select]');if(select){const m=select.dataset.closingSelect;year.value=m.slice(0,4);month.value=m.slice(5,7);render();return;}
   const reopen=e.target.closest('[data-closing-reopen]');if(!reopen||!owner)return;
   const reason=await promptGaspos('Alasan membuka kembali '+monthLabel(reopen.dataset.closingReopen)+' (wajib):','');
